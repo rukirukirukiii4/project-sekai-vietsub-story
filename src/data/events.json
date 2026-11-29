@@ -599,7 +599,7 @@
     "jp_title":"全力！ワンダーハロウィン！",
     "unit":"wxs",
     "type":"event",
-    "key_story":true,
+    "key_story": "true",
     "date":"2020",
     "banner":"https://res.cloudinary.com/logocollection/image/upload/v1795975168/ev3_banner_fljbvt.png",
     "bg_image":"https://res.cloudinary.com/logocollection/image/upload/v1795975708/bg_ev3_gcrhfw.png",
