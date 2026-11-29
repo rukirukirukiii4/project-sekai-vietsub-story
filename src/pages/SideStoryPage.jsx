@@ -123,7 +123,7 @@ export default function SideStoryPage() {
     { label: "Trường", value: activeChar.profile?.school },
     { label: "Lớp", value: activeChar.profile?.grade },
     { label: "Sở thích", value: activeChar.profile?.hobby },
-    { label: "Sở trường", value: activeChar.profile?.skill },
+    { label: "Tài lẻ", value: activeChar.profile?.skill },
     { label: "Món thích", value: activeChar.profile?.favoriteFood },
     { label: "Món ghét", value: activeChar.profile?.dislikedFood },
     { label: "Điểm yếu", value: activeChar.profile?.weakness },
