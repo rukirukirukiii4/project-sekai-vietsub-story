@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-// import eventsData from "../data/events.json";
-import { useData } from "../contexts/DataContext";
 import { UNITS } from "../constants/units";
 import {
   setDynamicAccent,
@@ -9,17 +7,18 @@ import {
   resolveImageUrl,
 } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
+import { useData } from "../contexts/DataContext";
 import VideoPlayer from "../components/reader/VideoPlayer";
 import ChapterList from "../components/reader/ChapterList";
 import GachaCardItem from "../components/reader/GachaCardItem";
 
 export default function ReaderPage() {
-  const { events: eventsData, dataLoading } = useData();
-  const event = eventsData.find((ev) => ev.id === eventId);
   const { eventId } = useParams();
   const navigate = useNavigate();
   const { markChapterWatched, getEventProgress } = useAuth();
+  const { events: eventsData, dataLoading } = useData();
 
+  const event = eventsData.find((ev) => ev.id === eventId);
   const storyLabel =
     event?.type?.toLowerCase() === "main"
       ? "MAIN STORY"
