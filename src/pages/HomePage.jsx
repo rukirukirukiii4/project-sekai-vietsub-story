@@ -74,7 +74,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
         ? ((watchedTotal / totalChapters) * 100).toFixed(1)
         : "0.0";
     return { percent, watchedTotal, totalChapters };
-  }, [getEventProgress]);
+  }, [eventsData, getEventProgress]); // <-- THÊM eventsData VÀO ĐÂY
 
   const filteredEvents = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -107,7 +107,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
     });
 
     return sortOrder === "desc" ? [...list].reverse() : list;
-  }, [selectedUnit, search, storyFilter, sortOrder, getEventProgress]);
+  }, [eventsData,selectedUnit, search, storyFilter, sortOrder, getEventProgress]);
 
   const activeEvent = useMemo(() => {
     return (

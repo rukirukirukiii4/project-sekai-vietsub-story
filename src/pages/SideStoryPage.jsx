@@ -38,7 +38,7 @@ export default function SideStoryPage() {
       charactersData[0] ||
       null
     );
-  }, [selectedCharId]);
+  }, [charactersData,selectedCharId]);
 
   const activeUnit = activeChar
     ? UNITS[activeChar.unit] || UNITS.all
