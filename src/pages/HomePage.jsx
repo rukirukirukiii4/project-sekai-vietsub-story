@@ -107,7 +107,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
     });
 
     return sortOrder === "desc" ? [...list].reverse() : list;
-  }, [eventsData,selectedUnit, search, storyFilter, sortOrder, getEventProgress]);
+  }, [eventsData, selectedUnit, search, storyFilter, sortOrder, getEventProgress]);
 
   const activeEvent = useMemo(() => {
     return (
