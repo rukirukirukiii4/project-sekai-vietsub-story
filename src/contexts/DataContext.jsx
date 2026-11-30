@@ -11,6 +11,48 @@ import fallbackCharacters from "../data/characters.json";
 
 const DataContext = createContext(null);
 
+const MAIN_UNIT_ORDER = {
+  ln: 0,
+  mmj: 1,
+  vbs: 2,
+  wxs: 3,
+  n25: 4,
+  vs: 5,
+  mixed: 6,
+};
+
+// Sắp xếp: 6 Main Story theo thứ tự nhóm ở trên -> các Event xếp theo số ID tăng dần (1, 2, ..., 10, 11)
+function sortEventsList(list = []) {
+  return [...list].sort((a, b) => {
+    const aIsMain = (a.type || "").toLowerCase() === "main";
+    const bIsMain = (b.type || "").toLowerCase() === "main";
+
+    if (aIsMain && !bIsMain) return -1;
+    if (!aIsMain && bIsMain) return 1;
+
+    if (aIsMain && bIsMain) {
+      const orderA = MAIN_UNIT_ORDER[a.unit] ?? 99;
+      const orderB = MAIN_UNIT_ORDER[b.unit] ?? 99;
+      if (orderA !== orderB) return orderA - orderB;
+      return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+    }
+
+    const aId = String(a.id || "").trim();
+    const bId = String(b.id || "").trim();
+    const aIsNum = /^\d+$/.test(aId);
+    const bIsNum = /^\d+$/.test(bId);
+
+    if (aIsNum && bIsNum) return Number(aId) - Number(bId);
+    if (aIsNum && !bIsNum) return -1;
+    if (!aIsNum && bIsNum) return 1;
+
+    if ((a.sortOrder ?? 0) !== (b.sortOrder ?? 0)) {
+      return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+    }
+    return aId.localeCompare(bId, undefined, { numeric: true });
+  });
+}
+
 function mapDbEventToUi(row) {
   return {
     id: row.id,
@@ -56,7 +98,7 @@ function mapUiEventToDb(ev, sortOrder = 0) {
 }
 
 export function DataProvider({ children }) {
-  const [events, setEvents] = useState(fallbackEvents);
+  const [events, setEvents] = useState(() => sortEventsList(fallbackEvents));
   const [characters, setCharacters] = useState(fallbackCharacters);
   const [dataLoading, setDataLoading] = useState(true);
   const [isUsingDbEvents, setIsUsingDbEvents] = useState(false);
@@ -82,16 +124,17 @@ export function DataProvider({ children }) {
           .order("created_at", { ascending: true }),
       ]);
 
-      // 1. Xử lý Events
+      // 1. Xử lý Events và sắp xếp Main Story -> Event theo số ID
       if (!evRes.error && evRes.data && evRes.data.length > 0) {
-        setEvents(evRes.data.map(mapDbEventToUi));
+        setEvents(sortEventsList(evRes.data.map(mapDbEventToUi)));
         setIsUsingDbEvents(true);
       } else {
-        setEvents(fallbackEvents);
+        if (evRes.error) console.error("Lỗi đọc events:", evRes.error.message);
+        setEvents(sortEventsList(fallbackEvents));
         setIsUsingDbEvents(false);
       }
 
-      // 2. Xử lý Characters + ghép Side Stories theo từng nhân vật
+      // 2. Xử lý Characters + ghép Side Stories
       if (!charRes.error && charRes.data && charRes.data.length > 0) {
         const ssByChar = {};
         if (!ssRes.error && ssRes.data) {
@@ -188,7 +231,8 @@ export function DataProvider({ children }) {
       icon: ssObj.icon || "",
       part1_url: ssObj.part1Url || "",
       part2_url: ssObj.part2Url || "",
-      sort_order: ssObj.sortOrder ?? (existing ? existing.sortOrder : maxOrder + 1),
+      sort_order:
+        ssObj.sortOrder ?? (existing ? existing.sortOrder : maxOrder + 1),
     };
 
     const { error } = await supabase
@@ -211,7 +255,7 @@ export function DataProvider({ children }) {
     return { ok: true };
   };
 
-  // Cập nhật link âm thanh tên nhân vật
+  // Cập nhật link âm thanh đọc tên nhân vật
   const saveCharacterVoice = async (charId, voiceUrl) => {
     const { error } = await supabase
       .from("characters")
@@ -225,14 +269,13 @@ export function DataProvider({ children }) {
 
   // Đồng bộ 1 lần toàn bộ events.json & characters.json hiện tại lên Supabase
   const migrateJsonToSupabase = async () => {
-    // 1. Đẩy Events
     const eventRows = fallbackEvents.map((ev, idx) => mapUiEventToDb(ev, idx));
     const { error: evErr } = await supabase
       .from("events")
       .upsert(eventRows, { onConflict: "id" });
-    if (evErr) return { ok: false, message: "Lỗi đẩy Events: " + evErr.message };
+    if (evErr)
+      return { ok: false, message: "Lỗi đẩy Events: " + evErr.message };
 
-    // 2. Đẩy Characters
     const charRows = fallbackCharacters.map((ch, idx) => ({
       id: ch.id,
       name: ch.name,
@@ -241,8 +284,8 @@ export function DataProvider({ children }) {
       unit: ch.unit,
       color: ch.color || "#00ccbb",
       avatar: ch.avatar || "",
-      voiceUrl: ch.voice_url || "",
       portrait: ch.portrait || "",
+      voice_url: ch.voiceUrl || "",
       profile: ch.profile || {},
       sort_order: idx,
     }));
@@ -253,7 +296,6 @@ export function DataProvider({ children }) {
       return { ok: false, message: "Lỗi đẩy Characters: " + charErr.message };
     }
 
-    // 3. Đẩy toàn bộ Side Stories đang có trong characters.json
     const sideStoryRows = [];
     fallbackCharacters.forEach((ch) => {
       (ch.sideStories || []).forEach((ss, idx) => {
