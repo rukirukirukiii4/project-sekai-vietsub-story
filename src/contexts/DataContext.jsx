@@ -119,6 +119,7 @@ export function DataProvider({ children }) {
           color: ch.color || "#00ccbb",
           avatar: ch.avatar || "",
           portrait: ch.portrait || "",
+          voiceUrl: ch.voice_url || "",
           profile: ch.profile || {},
           sortOrder: ch.sort_order ?? 0,
           sideStories: ssByChar[ch.id] || [],
@@ -210,6 +211,18 @@ export function DataProvider({ children }) {
     return { ok: true };
   };
 
+  // Cập nhật link âm thanh tên nhân vật
+  const saveCharacterVoice = async (charId, voiceUrl) => {
+    const { error } = await supabase
+      .from("characters")
+      .update({ voice_url: voiceUrl || "" })
+      .eq("id", charId);
+
+    if (error) return { ok: false, message: error.message };
+    await fetchAllData();
+    return { ok: true };
+  };
+
   // Đồng bộ 1 lần toàn bộ events.json & characters.json hiện tại lên Supabase
   const migrateJsonToSupabase = async () => {
     // 1. Đẩy Events
@@ -228,6 +241,7 @@ export function DataProvider({ children }) {
       unit: ch.unit,
       color: ch.color || "#00ccbb",
       avatar: ch.avatar || "",
+      voiceUrl: ch.voice_url || "",
       portrait: ch.portrait || "",
       profile: ch.profile || {},
       sort_order: idx,
@@ -289,6 +303,7 @@ export function DataProvider({ children }) {
         deleteEvent,
         saveSideStory,
         deleteSideStory,
+        saveCharacterVoice,
         migrateJsonToSupabase,
       }}
     >

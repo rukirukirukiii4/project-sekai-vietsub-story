@@ -43,6 +43,12 @@ const CLOUDINARY_FOLDERS = [
     icon: "🎵",
     hint: "File nhạc .ogg / .mp3 cho từng Event",
   },
+  {
+    path: "web_sekai/bgm/character_name",
+    label: "Voice nhân vật",
+    icon: "🗣️",
+    hint: "Âm thanh đọc tên nhân vật (.ogg)",
+  },
 ];
 
 function formatBytes(bytes = 0) {
@@ -76,7 +82,9 @@ export default function AdminPage() {
   const [deletingId, setDeletingId] = useState(null);
 
   const isStampFolder = activeFolder === "web_sekai/stamp";
-  const isBgmFolder = activeFolder === "web_sekai/bgm";
+  const isBgmFolder =
+    activeFolder === "web_sekai/bgm" ||
+    activeFolder.startsWith("web_sekai/bgm/");
 
   const getAccessToken = async () => {
     const {

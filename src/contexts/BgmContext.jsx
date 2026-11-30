@@ -22,19 +22,25 @@ export function BgmProvider({ children }) {
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [needsInteraction, setNeedsInteraction] = useState(false);
-  const [currentTrack, setCurrentTrack] = useState(null); // { url, title, eventId }
+  const [currentTrack, setCurrentTrack] = useState(null);
 
   const audioRef = useRef(null);
+  const voiceAudioRef = useRef(null);
   const fadeTimerRef = useRef(null);
   const requestIdRef = useRef(0);
   const isFadingRef = useRef(false);
 
-  // Khởi tạo duy nhất 1 Audio instance
+  // Khởi tạo Audio cho BGM và Voice nhân vật
   useEffect(() => {
     const audio = new Audio();
     audio.loop = true;
     audio.preload = "none";
     audioRef.current = audio;
+
+    const voiceAudio = new Audio();
+    voiceAudio.loop = false;
+    voiceAudio.volume = 0.85;
+    voiceAudioRef.current = voiceAudio;
 
     const handleEnded = () => setIsPlaying(false);
     const handlePause = () => {
@@ -50,6 +56,8 @@ export function BgmProvider({ children }) {
       if (fadeTimerRef.current) clearInterval(fadeTimerRef.current);
       audio.pause();
       audio.src = "";
+      voiceAudio.pause();
+      voiceAudio.src = "";
       audio.removeEventListener("ended", handleEnded);
       audio.removeEventListener("pause", handlePause);
       audio.removeEventListener("play", handlePlay);
@@ -90,7 +98,7 @@ export function BgmProvider({ children }) {
     [clearFade]
   );
 
-  // Tắt nhạc mượt mà (Fade-out -> Pause -> Reset về 0)
+  // Tắt BGM Event mượt mà
   const stopBgm = useCallback(() => {
     requestIdRef.current += 1;
     const myId = requestIdRef.current;
@@ -112,7 +120,7 @@ export function BgmProvider({ children }) {
     });
   }, [animateVolume, clearFade]);
 
-  // Phát nhạc của Event từ đầu + Fade-in / Fade-out
+  // Phát BGM Event từ đầu + Fade-in / Fade-out
   const playEventBgm = useCallback(
     (url, title = "", eventId = "") => {
       const resolved = resolveAudioUrl(url);
@@ -154,15 +162,12 @@ export function BgmProvider({ children }) {
               animateVolume(0, volume, 450);
             })
             .catch(() => {
-              // Trình duyệt chặn autoplay trước khi người dùng click
               setNeedsInteraction(true);
               setIsPlaying(false);
             });
         }
       };
 
-      // Nếu đang phát bài cũ -> fade-out 220ms rồi mới chuyển bài mới
-      // Nếu đang tắt -> phát ngay lập tức trong user click để không bị Safari/Brave chặn
       if (!audio.paused && audio.volume > 0.02) {
         animateVolume(audio.volume, 0, 220, startNewTrack);
       } else {
@@ -172,12 +177,44 @@ export function BgmProvider({ children }) {
     [isBgmEnabled, volume, animateVolume, stopBgm]
   );
 
-  // Tự động tắt nhạc ngay khi rời khỏi Trang chủ (vào ReaderPage, SideStory, Admin)
+  // Phát Voice tên nhân vật 1 lần (không loop)
+  const playVoice = useCallback((url) => {
+    const voiceAudio = voiceAudioRef.current;
+    if (!voiceAudio) return;
+
+    voiceAudio.pause();
+    voiceAudio.currentTime = 0;
+
+    const resolved = resolveAudioUrl(url);
+    if (!resolved) return;
+
+    voiceAudio.src = resolved;
+    voiceAudio.loop = false;
+    voiceAudio.volume = 0.85;
+
+    const p = voiceAudio.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {});
+    }
+  }, []);
+
+  // Tắt Voice nhân vật
+  const stopVoice = useCallback(() => {
+    const voiceAudio = voiceAudioRef.current;
+    if (!voiceAudio) return;
+    voiceAudio.pause();
+    voiceAudio.currentTime = 0;
+  }, []);
+
+  // Tự động tắt BGM khi rời trang chủ, tự tắt Voice khi rời trang Side Story
   useEffect(() => {
     if (location.pathname !== "/") {
       stopBgm();
     }
-  }, [location.pathname, stopBgm]);
+    if (location.pathname !== "/side-stories") {
+      stopVoice();
+    }
+  }, [location.pathname, stopBgm, stopVoice]);
 
   const toggleBgm = useCallback(() => {
     if (isBgmEnabled && !needsInteraction) {
@@ -187,7 +224,6 @@ export function BgmProvider({ children }) {
       setIsBgmEnabled(true);
       setNeedsInteraction(false);
       if (currentTrack?.url) {
-        // Bật lại từ đầu với fade-in
         requestIdRef.current += 1;
         const myId = requestIdRef.current;
         const audio = audioRef.current;
@@ -240,6 +276,8 @@ export function BgmProvider({ children }) {
         stopBgm,
         toggleBgm,
         changeVolume,
+        playVoice,
+        stopVoice,
       }}
     >
       {children}

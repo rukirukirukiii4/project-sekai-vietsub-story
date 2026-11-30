@@ -1,11 +1,10 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-// import charactersData from "../data/characters.json";
-import { useData } from "../contexts/DataContext";
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { UNITS } from "../constants/units";
 import { setDynamicAccent, resolveImageUrl } from "../utils/helpers";
+import { useData } from "../contexts/DataContext";
+import { useBgm } from "../contexts/BgmContext";
 
-// Thay bằng link nhóm kín Facebook của bạn
 const FB_GROUP_URL = "https://www.facebook.com/groups/746210381092173";
 
 const RARITY_FILTERS = [
@@ -19,7 +18,10 @@ const RARITY_FILTERS = [
 
 export default function SideStoryPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { characters: charactersData } = useData();
+  const { playVoice } = useBgm();
+
   const defaultCharId =
     charactersData.find((c) => c.id === "miku")?.id ||
     charactersData[0]?.id ||
@@ -31,6 +33,8 @@ export default function SideStoryPage() {
   const [rarityFilter, setRarityFilter] = useState("all");
   const [sortOrder, setSortOrder] = useState("asc");
   const [profileExpanded, setProfileExpanded] = useState(true);
+
+  const initialHandledRef = useRef(Boolean(location.state?.autoPlayedMiku));
 
   const activeChar = useMemo(() => {
     return (
@@ -49,7 +53,22 @@ export default function SideStoryPage() {
     setDynamicAccent(themeColor);
   }, [themeColor]);
 
-  const handleSelectCharacter = (id, e) => {
+  // Trường hợp vào thẳng /side-stories bằng URL hoặc bấm F5 -> thử tự phát voice của Miku
+  useEffect(() => {
+    if (initialHandledRef.current) return;
+    if (!activeChar?.voiceUrl) return;
+
+    initialHandledRef.current = true;
+    playVoice(activeChar.voiceUrl);
+  }, [activeChar?.voiceUrl, playVoice]);
+
+  const handleSelectCharacter = (char, e) => {
+    const id = char.id;
+    initialHandledRef.current = true;
+
+    // Phát âm thanh nhân vật được chọn 1 lần
+    playVoice(char.voiceUrl);
+
     if (id === selectedCharId) return;
 
     const currentIdx = charactersData.findIndex((c) => c.id === selectedCharId);
@@ -123,7 +142,7 @@ export default function SideStoryPage() {
     { label: "Trường", value: activeChar.profile?.school },
     { label: "Lớp", value: activeChar.profile?.grade },
     { label: "Sở thích", value: activeChar.profile?.hobby },
-    { label: "Tài lẻ", value: activeChar.profile?.skill },
+    { label: "Sở trường", value: activeChar.profile?.skill },
     { label: "Món thích", value: activeChar.profile?.favoriteFood },
     { label: "Món ghét", value: activeChar.profile?.dislikedFood },
     { label: "Điểm yếu", value: activeChar.profile?.weakness },
@@ -169,7 +188,7 @@ export default function SideStoryPage() {
           }}
         />
 
-        {/* Chữ nền mờ nằm ngang như ban đầu, trượt từ trái sang */}
+        {/* Chữ nền mờ nằm ngang, trượt từ trái sang */}
         <div
           key={`wm-${activeChar.id}`}
           aria-hidden="true"
@@ -190,7 +209,7 @@ export default function SideStoryPage() {
                 <button
                   key={char.id}
                   type="button"
-                  onClick={(e) => handleSelectCharacter(char.id, e)}
+                  onClick={(e) => handleSelectCharacter(char, e)}
                   title={char.name}
                   className={`group relative shrink-0 w-14 h-14 rounded-full p-[3px] transition-all duration-200 ${
                     isSelected
@@ -239,7 +258,6 @@ export default function SideStoryPage() {
               key={`portrait-${activeChar.id}`}
               className={`relative w-full h-full flex items-end justify-center ${portraitAnimClass}`}
             >
-              {/* Logo nhóm bên trái, to hơn và bỏ nền trắng */}
               {activeUnit?.logo && (
                 <div className="absolute top-3 left-3 z-20 pointer-events-none">
                   <img
@@ -250,7 +268,6 @@ export default function SideStoryPage() {
                 </div>
               )}
 
-              {/* Chỉ giữ lại tên Nhật dọc ở góc dưới trái */}
               <div className="absolute left-3 bottom-4 z-20 pointer-events-none">
                 <div
                   className="sekai-vertical-text px-2.5 py-3 rounded-lg text-white font-black text-base tracking-widest shadow-lg border border-white/25"
@@ -295,6 +312,16 @@ export default function SideStoryPage() {
                       <span className="text-xs font-semibold text-muted">
                         {activeChar.jpName}
                       </span>
+                    )}
+                    {activeChar.voiceUrl && (
+                      <button
+                        type="button"
+                        onClick={() => playVoice(activeChar.voiceUrl)}
+                        className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--accent-soft)] text-accent hover:bg-accent hover:text-white transition"
+                        title={`Nghe giọng đọc tên ${activeChar.name}`}
+                      >
+                        🔊
+                      </button>
                     )}
                   </div>
 

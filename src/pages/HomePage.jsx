@@ -37,7 +37,7 @@ function getStoryBadge(ev, unitColor) {
 export default function HomePage({ selectedUnit, onUnitChange }) {
   const navigate = useNavigate();
   const { getEventProgress } = useAuth();
-  const { events: eventsData } = useData();
+  const { events: eventsData, characters } = useData();
   const {
     isBgmEnabled,
     volume,
@@ -47,6 +47,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
     stopBgm,
     toggleBgm,
     changeVolume,
+    playVoice,
   } = useBgm();
 
   const [search, setSearch] = useState("");
@@ -230,7 +231,14 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
             type="button"
             onClick={() => {
               stopBgm();
-              navigate("/side-stories");
+              const miku =
+                characters.find((c) => c.id === "miku") || characters[0];
+              if (miku?.voiceUrl) {
+                playVoice(miku.voiceUrl);
+              }
+              navigate("/side-stories", {
+                state: { autoPlayedMiku: Boolean(miku?.voiceUrl) },
+              });
             }}
             className="h-10 px-4 rounded-full text-xs font-extrabold text-white shadow-sm flex items-center gap-1.5 hover:brightness-110 active:scale-95 transition"
             style={{

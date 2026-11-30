@@ -87,7 +87,8 @@ export default async function handler(req, res) {
         return sendJson(res, 400, { error: "Thư mục không hợp lệ." });
       }
 
-      const isBgmFolder = folder === "web_sekai/bgm";
+      const isBgmFolder = 
+        folder === "web_sekai/bgm" || folder.startsWith("web_sekai/bgm/");
 
       let apiUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/by_asset_folder?asset_folder=${encodeURIComponent(
         folder
