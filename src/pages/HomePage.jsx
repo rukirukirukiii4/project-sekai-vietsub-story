@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-// import eventsData from "../data/events.json";
-import { useData } from "../contexts/DataContext";
-// Trong HomePage(): bỏ import eventsData cũ, thay bằng:
 import { UNITS } from "../constants/units";
 import { setDynamicAccent, resolveImageUrl } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
+import { useData } from "../contexts/DataContext";
+import { useBgm } from "../contexts/BgmContext";
 
 const EVENT_ROUTE_PREFIX = "/event";
 
@@ -36,10 +35,19 @@ function getStoryBadge(ev, unitColor) {
 }
 
 export default function HomePage({ selectedUnit, onUnitChange }) {
-  
-  const { events: eventsData } = useData();
   const navigate = useNavigate();
   const { getEventProgress } = useAuth();
+  const { events: eventsData } = useData();
+  const {
+    isBgmEnabled,
+    volume,
+    isPlaying,
+    needsInteraction,
+    playEventBgm,
+    stopBgm,
+    toggleBgm,
+    changeVolume,
+  } = useBgm();
 
   const [search, setSearch] = useState("");
   const [storyFilter, setStoryFilter] = useState("all");
@@ -49,6 +57,8 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
   const [unitDrawerOpen, setUnitDrawerOpen] = useState(false);
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [infoModalOpen, setInfoModalOpen] = useState(false);
+
+  const lastPlayedKeyRef = useRef(null);
 
   const overallStats = useMemo(() => {
     let totalChapters = 0;
@@ -74,7 +84,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
         ? ((watchedTotal / totalChapters) * 100).toFixed(1)
         : "0.0";
     return { percent, watchedTotal, totalChapters };
-  }, [eventsData, getEventProgress]); // <-- THÊM eventsData VÀO ĐÂY
+  }, [eventsData, getEventProgress]);
 
   const filteredEvents = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -129,6 +139,25 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
     setDynamicAccent((UNITS[unitKey] || UNITS.all).color);
   }, [selectedUnit, activeEvent]);
 
+  // Kích hoạt BGM khi mở trang / đổi activeEvent qua bộ lọc / load xong từ Supabase
+  useEffect(() => {
+    if (!activeEvent) {
+      lastPlayedKeyRef.current = null;
+      stopBgm();
+      return;
+    }
+
+    const bgmKey = `${activeEvent.id}::${activeEvent.bgm || ""}`;
+    if (lastPlayedKeyRef.current === bgmKey) return;
+    lastPlayedKeyRef.current = bgmKey;
+
+    playEventBgm(
+      activeEvent.bgm,
+      activeEvent.bgmTitle || activeEvent.title,
+      activeEvent.id
+    );
+  }, [activeEvent, playEventBgm, stopBgm]);
+
   const activeUnitInfo = activeEvent
     ? UNITS[activeEvent.unit] || UNITS.all
     : UNITS[selectedUnit] || UNITS.all;
@@ -143,14 +172,23 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
 
   const currentUnitMeta = UNITS[selectedUnit] || UNITS.all;
 
+  // Chọn 1 Event ở cột trái -> đổi activeId và bật nhạc Event đó từ đầu
+  const handleSelectEvent = (ev) => {
+    setActiveId(ev.id);
+    lastPlayedKeyRef.current = `${ev.id}::${ev.bgm || ""}`;
+    playEventBgm(ev.bgm, ev.bgmTitle || ev.title, ev.id);
+  };
+
+  // Bấm Đọc ngay / Double click -> Tắt nhạc ngay lập tức rồi sang ReaderPage
   const handleOpenReader = (ev) => {
     if (!ev) return;
+    stopBgm();
     navigate(`${EVENT_ROUTE_PREFIX}/${ev.id}`);
   };
 
   return (
     <section className="sekai-stage flex flex-col select-none">
-      {/* 1. THANH CÔNG CỤ TRÊN CÙNG (TÁCH RIÊNG, KHÔNG CHE ẢNH NỀN) */}
+      {/* 1. THANH CÔNG CỤ TRÊN CÙNG */}
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-2.5 px-3.5 md:px-5 py-3 bg-[var(--surface)] border-b-[1.5px] border-[var(--border)]">
         {/* Ô tìm kiếm */}
         <div className="relative flex-1 min-w-[220px] max-w-md">
@@ -190,7 +228,10 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
           {/* Nút chuyển sang trang Side Story nhân vật */}
           <button
             type="button"
-            onClick={() => navigate("/side-stories")}
+            onClick={() => {
+              stopBgm();
+              navigate("/side-stories");
+            }}
             className="h-10 px-4 rounded-full text-xs font-extrabold text-white shadow-sm flex items-center gap-1.5 hover:brightness-110 active:scale-95 transition"
             style={{
               background: "linear-gradient(135deg, #ff6699 0%, #884499 100%)",
@@ -199,6 +240,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
             <span>🃏</span>
             <span>Side Story</span>
           </button>
+
           {/* Tỉ lệ hoàn thành */}
           <div
             className="px-3.5 py-1.5 rounded-xl text-white flex items-center gap-2.5 border border-white/15 shadow-sm"
@@ -292,7 +334,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
         </div>
       </div>
 
-      {/* 2. THÂN CHÍNH CHIA 2 CỘT TÁCH BIỆT: TRÁI = BANNER | PHẢI = BACKGROUND 16:9 */}
+      {/* 2. THÂN CHÍNH CHIA 2 CỘT */}
       {filteredEvents.length === 0 ? (
         <div className="py-16 px-6 flex items-center justify-center bg-[var(--surface-alt)]">
           <div className="rounded-2xl p-8 text-center max-w-sm bg-[var(--surface)] border-[1.5px] border-dashed border-[var(--border)]">
@@ -317,9 +359,8 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] items-stretch">
-          {/* CỘT TRÁI ĐỘC LẬP: NÚT LỌC NHÓM + DANH SÁCH BANNER 5:2 */}
+          {/* CỘT TRÁI: NÚT LỌC NHÓM + DANH SÁCH BANNER 5:2 */}
           <div className="relative order-2 lg:order-1 bg-[var(--surface-alt)] lg:border-r-[1.5px] border-t-[1.5px] lg:border-t-0 border-[var(--border)]">
-            {/* Tab trượt chọn nhóm ở mép trái */}
             <button
               type="button"
               onClick={() => setUnitDrawerOpen(true)}
@@ -343,7 +384,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
               </span>
             </button>
 
-            {/* Danh sách cuộn khớp đúng chiều cao khung ảnh 16:9 bên phải */}
             <div className="lg:absolute lg:inset-0 max-h-[420px] lg:max-h-none overflow-y-auto sekai-banner-scroll flex flex-col gap-3.5 pl-14 pr-6 py-4">
               {filteredEvents.map((ev) => {
                 const isSelected = activeEvent?.id === ev.id;
@@ -356,7 +396,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                   <button
                     key={ev.id}
                     type="button"
-                    onClick={() => setActiveId(ev.id)}
+                    onClick={() => handleSelectEvent(ev)}
                     onDoubleClick={() => handleOpenReader(ev)}
                     className={`group relative w-full text-left rounded-xl overflow-visible transition-all duration-200 shrink-0 ${
                       isSelected
@@ -364,7 +404,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                         : "opacity-85 hover:opacity-100 hover:translate-x-1"
                     }`}
                   >
-                    {/* Khung banner chuẩn tỉ lệ 5:2 (1000x400 px) */}
                     <div
                       className={`relative w-full aspect-[5/2] rounded-xl overflow-hidden border-2 transition-all ${
                         isSelected
@@ -380,7 +419,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
-                      {/* Ruy-băng loại truyện góc trên trái */}
                       <div
                         className="sekai-ribbon absolute top-0 left-0 pl-2.5 pr-4 py-0.5 text-[10px] font-extrabold text-white tracking-wide shadow flex items-center gap-1"
                         style={{ backgroundColor: badge.bg }}
@@ -389,7 +427,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                         <span>{badge.text}</span>
                       </div>
 
-                      {/* Tiêu đề + thanh tiến độ mỏng dưới đáy */}
                       <div className="absolute inset-x-0 bottom-0 px-2.5 pb-1.5 pt-4">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[12px] font-extrabold text-white drop-shadow line-clamp-1">
@@ -413,7 +450,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                       </div>
                     </div>
 
-                    {/* Huy hiệu ! / ✓ góc trên phải */}
                     <span
                       className={`absolute -top-2 -right-2 w-5 h-5 rounded-full text-[11px] font-black text-white flex items-center justify-center shadow-md border border-white/90 ${
                         isDone ? "bg-emerald-500" : "bg-[#ff5588]"
@@ -428,10 +464,9 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
             </div>
           </div>
 
-          {/* CỘT PHẢI ĐỘC LẬP: KHUNG BACKGROUND 16:9 (1920x1080 px) KHÔNG BỊ BANNER CHE */}
+          {/* CỘT PHẢI: KHUNG BACKGROUND 16:9 + THANH BGM + LOGO EVENT */}
           {activeEvent && (
             <div className="relative order-1 lg:order-2 w-full aspect-[16/9] min-h-[300px] lg:min-h-[460px] overflow-hidden bg-slate-900 flex flex-col justify-end p-5 md:p-7">
-              {/* Ảnh nền riêng (bgImage), tự fallback sang banner nếu chưa thêm bgImage */}
               <div
                 key={activeEvent.id}
                 className="sekai-stage-bg"
@@ -443,13 +478,50 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
               />
               <div className="sekai-showcase-scrim" />
 
+              {/* Thanh điều khiển BGM ở góc trên phải */}
+              {activeEvent.bgm && (
+                <div className="sekai-glass absolute top-3.5 right-3.5 z-20 px-3 py-1.5 rounded-full flex items-center gap-2.5 shadow-md max-w-[90%]">
+                  <button
+                    type="button"
+                    onClick={toggleBgm}
+                    className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--text)] hover:text-accent transition"
+                    title={
+                      isBgmEnabled && !needsInteraction
+                        ? "Tắt nhạc nền"
+                        : "Bật nhạc nền"
+                    }
+                  >
+                    <span className="text-sm">
+                      {!isBgmEnabled ? "🔇" : isPlaying ? "🔊" : "🎵"}
+                    </span>
+                    <span className="truncate max-w-[140px] sm:max-w-[200px]">
+                      {needsInteraction && isBgmEnabled
+                        ? "Bấm để phát BGM"
+                        : activeEvent.bgmTitle || "Nhạc nền Event"}
+                    </span>
+                  </button>
+
+                  {isBgmEnabled && !needsInteraction && (
+                    <input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      value={volume}
+                      onChange={(e) => changeVolume(e.target.value)}
+                      className="w-16 sm:w-20 accent-[var(--accent)] cursor-pointer"
+                      title={`Âm lượng: ${Math.round(volume * 100)}%`}
+                    />
+                  )}
+                </div>
+              )}
+
               {/* Cụm Logo Event + tiêu đề + nút hành động ở góc dưới phải */}
               <div
                 key={`info-${activeEvent.id}`}
                 className="relative z-10 flex flex-col items-end text-right gap-2.5 sekai-fade-up"
               >
                 <div className="w-full max-w-xl flex flex-col items-end">
-                  {/* Dải nhãn Unit + Loại truyện + Năm */}
                   <div className="flex items-center justify-end gap-2 flex-wrap mb-2">
                     {activeUnitInfo.logo ? (
                       <span className="bg-white/95 px-2.5 py-1 rounded-lg inline-flex items-center shadow">
@@ -486,7 +558,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                     )}
                   </div>
 
-                  {/* Có ảnh logo -> hiện Logo Event chuẩn game; chưa có -> hiện chữ tiêu đề */}
                   {activeEvent.logo ? (
                     <>
                       <img
@@ -504,14 +575,12 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                     </h1>
                   )}
 
-                  {/* Luôn hiện tên tiếng Nhật ở dưới */}
                   {activeEvent.jpTitle && (
                     <p className="text-xs sm:text-sm font-semibold text-white/85 drop-shadow mt-0.5">
                       {activeEvent.jpTitle}
                     </p>
                   )}
 
-                  {/* Thông số tập / thẻ / tiến độ */}
                   <div className="mt-1.5 flex items-center justify-end gap-2.5 text-xs font-bold text-white/90 drop-shadow">
                     <span>📖 {activeEvent.chapters?.length || 0} tập</span>
                     <span>•</span>
@@ -523,7 +592,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                   </div>
                 </div>
 
-                {/* Nút (i) và Đọc ngay */}
                 <div className="flex items-center gap-3 mt-1">
                   <button
                     type="button"

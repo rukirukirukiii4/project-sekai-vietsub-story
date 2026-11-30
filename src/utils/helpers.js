@@ -46,3 +46,10 @@ export function resolveImageUrl(path) {
 
   return clean.startsWith("/") ? clean : `/${clean}`;
 }
+
+export function resolveAudioUrl(path) {
+  if (!path) return "";
+  const clean = String(path).trim();
+  if (/^https?:\/\//i.test(clean)) return clean;
+  return clean.startsWith("/") ? clean : `/${clean}`;
+}

@@ -11,6 +11,7 @@ import { useData } from "../contexts/DataContext";
 import VideoPlayer from "../components/reader/VideoPlayer";
 import ChapterList from "../components/reader/ChapterList";
 import GachaCardItem from "../components/reader/GachaCardItem";
+import { useBgm } from "../contexts/BgmContext";
 
 export default function ReaderPage() {
   const { eventId } = useParams();
@@ -25,6 +26,11 @@ export default function ReaderPage() {
       : event?.keyStory || event?.type?.toLowerCase() === "key"
       ? "KEY STORY"
       : "EVENT STORY";
+  
+  const { stopBgm } = useBgm();
+    useEffect(() => {
+      stopBgm();
+    }, [stopBgm]);
 
   const [playing, setPlaying] = useState(null);
 

@@ -21,7 +21,6 @@ async function verifyAdminUser(req) {
     return { ok: false, status: 500, message: "Thiếu cấu hình Supabase trên server." };
   }
 
-  // 1. Xác thực user từ Supabase Auth
   const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
     headers: {
       apikey: supabaseKey,
@@ -34,7 +33,6 @@ async function verifyAdminUser(req) {
   }
   const user = await userRes.json();
 
-  // 2. Kiểm tra role trong bảng profiles
   const profileRes = await fetch(
     `${supabaseUrl}/rest/v1/profiles?id=eq.${user.id}&select=role`,
     {
@@ -80,7 +78,7 @@ export default async function handler(req, res) {
 
     const parsedUrl = new URL(req.url, "http://localhost");
 
-    // GET: Lấy danh sách ảnh trong folder
+    // GET: Lấy danh sách ảnh hoặc nhạc BGM trong folder
     if (req.method === "GET") {
       const folder = parsedUrl.searchParams.get("folder") || "web_sekai/banner_images";
       const nextCursor = parsedUrl.searchParams.get("next_cursor") || "";
@@ -89,7 +87,8 @@ export default async function handler(req, res) {
         return sendJson(res, 400, { error: "Thư mục không hợp lệ." });
       }
 
-      // Dynamic Folder Mode (mặc định tài khoản mới)
+      const isBgmFolder = folder === "web_sekai/bgm";
+
       let apiUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/by_asset_folder?asset_folder=${encodeURIComponent(
         folder
       )}&max_results=100`;
@@ -101,9 +100,10 @@ export default async function handler(req, res) {
         headers: { Authorization: basicAuth },
       });
 
-      // Fallback nếu tài khoản dùng Fixed Folder Mode cũ
+      // Fallback nếu tài khoản dùng Fixed Folder Mode
       if (cldRes.status === 404) {
-        let fallbackUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/image/upload?prefix=${encodeURIComponent(
+        const resType = isBgmFolder ? "video" : "image";
+        let fallbackUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/${resType}/upload?prefix=${encodeURIComponent(
           folder + "/"
         )}&max_results=100`;
         if (nextCursor) {
@@ -117,20 +117,25 @@ export default async function handler(req, res) {
       const data = await cldRes.json();
       if (!cldRes.ok) {
         return sendJson(res, cldRes.status, {
-          error: data?.error?.message || "Không tải được danh sách ảnh từ Cloudinary.",
+          error: data?.error?.message || "Không tải được danh sách từ Cloudinary.",
         });
       }
 
       const resources = (data.resources || [])
-        .filter((item) => !item.resource_type || item.resource_type === "image")
+        .filter((item) => {
+          if (isBgmFolder) return item.resource_type === "video";
+          return !item.resource_type || item.resource_type === "image";
+        })
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         .map((item) => ({
           asset_id: item.asset_id,
           public_id: item.public_id,
+          resource_type: item.resource_type || (isBgmFolder ? "video" : "image"),
           display_name: item.display_name || item.public_id.split("/").pop(),
           format: item.format,
           width: item.width,
           height: item.height,
+          duration: item.duration || null,
           bytes: item.bytes,
           secure_url: item.secure_url,
           created_at: item.created_at,
@@ -142,14 +147,19 @@ export default async function handler(req, res) {
       });
     }
 
-    // DELETE: Xóa 1 ảnh theo public_id
+    // DELETE: Xóa ảnh hoặc nhạc theo public_id + resource_type
     if (req.method === "DELETE") {
       const publicId = parsedUrl.searchParams.get("public_id");
+      const resourceType =
+        parsedUrl.searchParams.get("resource_type") === "video"
+          ? "video"
+          : "image";
+
       if (!publicId) {
         return sendJson(res, 400, { error: "Thiếu public_id cần xóa." });
       }
 
-      const delUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/image/upload?public_ids[]=${encodeURIComponent(
+      const delUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/${resourceType}/upload?public_ids[]=${encodeURIComponent(
         publicId
       )}&invalidate=true`;
 
@@ -161,7 +171,7 @@ export default async function handler(req, res) {
       const delData = await delRes.json();
       if (!delRes.ok) {
         return sendJson(res, delRes.status, {
-          error: delData?.error?.message || "Không xóa được ảnh.",
+          error: delData?.error?.message || "Không xóa được file.",
         });
       }
 

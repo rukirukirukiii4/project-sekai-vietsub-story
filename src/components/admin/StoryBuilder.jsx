@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import { useData } from "../../contexts/DataContext";
+import { supabase } from "../../lib/supabase";
 import { UNITS } from "../../constants/units";
-import { resolveImageUrl } from "../../utils/helpers";
+import { resolveImageUrl, resolveAudioUrl } from "../../utils/helpers";
 
 const STORY_TYPES = [
   { value: "event", label: "Event Story" },
@@ -38,6 +39,8 @@ const createInitialForm = () => ({
   banner: "",
   bgImage: "",
   logo: "",
+  bgm: "",
+  bgmTitle: "",
   summary: "",
   chapters: [createEmptyChapter(1)],
   cards: [createEmptyCard()],
@@ -48,9 +51,15 @@ export default function StoryBuilder() {
   const { events, characters, saveEvent, deleteEvent } = useData();
 
   const [form, setForm] = useState(createInitialForm);
-  const [editingId, setEditingId] = useState(null); // null = tạo mới, có id = đang sửa
+  const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
+
+  // State upload & chọn BGM trực tiếp
+  const [uploadingBgm, setUploadingBgm] = useState(false);
+  const [bgmPickerOpen, setBgmPickerOpen] = useState(false);
+  const [bgmList, setBgmList] = useState([]);
+  const [loadingBgmList, setLoadingBgmList] = useState(false);
 
   const isDuplicateId = useMemo(() => {
     const cleanId = form.id.trim();
@@ -62,10 +71,79 @@ export default function StoryBuilder() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  // Upload file nhạc .ogg/.mp3 thẳng lên thư mục web_sekai/bgm trên Cloudinary
+  const handleUploadBgmFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+    const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+    if (!cloudName || !uploadPreset) {
+      alert("Thiếu VITE_CLOUDINARY_CLOUD_NAME hoặc VITE_CLOUDINARY_UPLOAD_PRESET!");
+      return;
+    }
+
+    setUploadingBgm(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("upload_preset", uploadPreset);
+      fd.append("asset_folder", "web_sekai/bgm");
+
+      const res = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
+        { method: "POST", body: fd }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error?.message || "Upload nhạc BGM thất bại.");
+      }
+
+      updateField("bgm", data.secure_url);
+      if (!form.bgmTitle.trim()) {
+        updateField("bgmTitle", file.name.replace(/\.[^/.]+$/, ""));
+      }
+    } catch (err) {
+      alert("Lỗi upload BGM: " + err.message);
+    } finally {
+      setUploadingBgm(false);
+    }
+  };
+
+  // Mở danh sách BGM đã up trên Cloudinary để chọn nhanh
+  const handleToggleBgmPicker = async () => {
+    if (bgmPickerOpen) {
+      setBgmPickerOpen(false);
+      return;
+    }
+    setBgmPickerOpen(true);
+    setLoadingBgmList(true);
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const token = session?.access_token || "";
+      const res = await fetch(
+        `/api/cloudinary-assets?folder=${encodeURIComponent("web_sekai/bgm")}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const data = await res.json();
+      if (res.ok) {
+        setBgmList(data.resources || []);
+      }
+    } catch (err) {
+      console.error("Không tải được kho BGM:", err);
+    } finally {
+      setLoadingBgmList(false);
+    }
+  };
+
   // Chọn 1 Event có sẵn để sửa
   const handleSelectEdit = (ev) => {
     setEditingId(ev.id);
     setStatusMsg({ type: "", text: "" });
+    setBgmPickerOpen(false);
     setForm({
       id: ev.id,
       number: ev.number || "",
@@ -78,6 +156,8 @@ export default function StoryBuilder() {
       banner: ev.banner || "",
       bgImage: ev.bgImage || "",
       logo: ev.logo || "",
+      bgm: ev.bgm || "",
+      bgmTitle: ev.bgmTitle || "",
       summary: ev.summary || "",
       chapters:
         ev.chapters && ev.chapters.length > 0
@@ -104,7 +184,7 @@ export default function StoryBuilder() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Chapters (ít nhất 1)
+  // Chapters (tối thiểu 1)
   const handleAddChapter = () => {
     setForm((prev) => {
       const lastEp = String(
@@ -140,7 +220,7 @@ export default function StoryBuilder() {
     }));
   };
 
-  // Cards (ít nhất 1)
+  // Cards (tối thiểu 1)
   const handleAddCard = () => {
     setForm((prev) => ({
       ...prev,
@@ -168,10 +248,11 @@ export default function StoryBuilder() {
   const handleReset = () => {
     setEditingId(null);
     setStatusMsg({ type: "", text: "" });
+    setBgmPickerOpen(false);
     setForm(createInitialForm());
   };
 
-  // Bấm HOÀN TẤT -> Lưu thẳng lên Supabase
+  // Lưu thẳng lên Supabase
   const handleSubmitStory = async (e) => {
     e.preventDefault();
     setStatusMsg({ type: "", text: "" });
@@ -223,6 +304,8 @@ export default function StoryBuilder() {
       banner: form.banner.trim(),
       bgImage: form.bgImage.trim(),
       logo: form.logo.trim(),
+      bgm: form.bgm.trim(),
+      bgmTitle: form.bgmTitle.trim(),
       summary: form.summary.trim(),
       sortOrder: form.sortOrder,
       chapters: form.chapters.map((ch, idx) => {
@@ -424,6 +507,7 @@ export default function StoryBuilder() {
             </div>
           </div>
 
+          {/* Link ảnh */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
             {[
               { key: "banner", label: "Link Banner (5:2)" },
@@ -452,6 +536,125 @@ export default function StoryBuilder() {
                 )}
               </div>
             ))}
+          </div>
+
+          {/* Nhạc nền BGM của Event */}
+          <div className="p-3.5 rounded-xl bg-surface-alt border border-border space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <div className="text-xs font-extrabold">
+                  🎵 Nhạc nền BGM của Event (.ogg / .mp3)
+                </div>
+                <div className="text-[11px] text-muted">
+                  Tự động phát lặp lại ở trang chủ và tắt ngay khi bấm vào đọc
+                  Story
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <input
+                  id="story-bgm-upload"
+                  type="file"
+                  accept="audio/*,.ogg"
+                  className="hidden"
+                  disabled={uploadingBgm}
+                  onChange={handleUploadBgmFile}
+                />
+                <label
+                  htmlFor="story-bgm-upload"
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-accent text-white cursor-pointer hover:brightness-105 transition ${
+                    uploadingBgm ? "opacity-60 pointer-events-none" : ""
+                  }`}
+                >
+                  {uploadingBgm
+                    ? "⏳ Đang tải nhạc lên..."
+                    : "📤 Upload file .ogg"}
+                </label>
+
+                <button
+                  type="button"
+                  onClick={handleToggleBgmPicker}
+                  className="px-3.5 py-1.5 rounded-full text-xs font-bold border border-border bg-surface hover:border-accent hover:text-accent transition"
+                >
+                  {bgmPickerOpen ? "✕ Đóng kho BGM" : "🎵 Chọn từ kho BGM"}
+                </button>
+              </div>
+            </div>
+
+            {/* Danh sách chọn nhanh từ kho BGM Cloudinary */}
+            {bgmPickerOpen && (
+              <div className="p-2.5 rounded-xl bg-surface border border-border max-h-48 overflow-y-auto unit-scrollbar space-y-1.5">
+                {loadingBgmList ? (
+                  <p className="text-xs text-muted text-center py-3">
+                    ⏳ Đang tải danh sách nhạc từ Cloudinary...
+                  </p>
+                ) : bgmList.length === 0 ? (
+                  <p className="text-xs text-muted text-center py-3">
+                    Chưa có file nhạc nào trong web_sekai/bgm.
+                  </p>
+                ) : (
+                  bgmList.map((item) => (
+                    <button
+                      key={item.public_id}
+                      type="button"
+                      onClick={() => {
+                        updateField("bgm", item.secure_url);
+                        if (!form.bgmTitle.trim()) {
+                          updateField("bgmTitle", item.display_name);
+                        }
+                        setBgmPickerOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-bold bg-surface-alt hover:bg-accent-soft hover:text-accent flex items-center justify-between gap-2 transition"
+                    >
+                      <span className="truncate">🎵 {item.display_name}</span>
+                      <span className="text-[10px] text-muted shrink-0">
+                        Chọn
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-muted mb-1">
+                  Link file BGM
+                </label>
+                <input
+                  type="text"
+                  value={form.bgm}
+                  onChange={(e) => updateField("bgm", e.target.value)}
+                  placeholder="https://res.cloudinary.com/.../bgm.ogg"
+                  className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-muted mb-1">
+                  Tên bài hát hiển thị (tùy chọn)
+                </label>
+                <input
+                  type="text"
+                  value={form.bgmTitle}
+                  onChange={(e) => updateField("bgmTitle", e.target.value)}
+                  placeholder="Ví dụ: needLe (Inst.)"
+                  className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
+                />
+              </div>
+            </div>
+
+            {form.bgm && (
+              <div className="pt-1">
+                <audio
+                  controls
+                  loop
+                  preload="none"
+                  src={resolveAudioUrl(form.bgm)}
+                  className="w-full h-9"
+                />
+              </div>
+            )}
           </div>
 
           <div>
@@ -721,7 +924,8 @@ export default function StoryBuilder() {
                 </div>
                 <div className="text-[11px] text-muted truncate">
                   ID: {ev.id} • {ev.chapters?.length || 0} tập •{" "}
-                  {ev.cards?.length || 0} thẻ
+                  {ev.cards?.length || 0} thẻ{" "}
+                  {ev.bgm ? "• 🎵 Có BGM" : ""}
                 </div>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">

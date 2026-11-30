@@ -10,6 +10,7 @@ import AdminRoute from "./components/common/AdminRoute";
 import AdminPage from "./pages/AdminPage";
 import SideStoryPage from "./pages/SideStoryPage";
 import { DataProvider } from "./contexts/DataContext";
+import { BgmProvider } from "./contexts/BgmContext";
 
 export default function App() {
   const [theme, setTheme] = useLocalStorage("sekai_story_theme_v1", "light");
@@ -32,7 +33,8 @@ export default function App() {
     <AuthProvider>
       <DataProvider>
         <BrowserRouter>
-          <div className="min-h-screen flex flex-col">
+          <BgmProvider>
+            <div className="min-h-screen flex flex-col">
             <Header
               isDark={theme === "dark"}
               onToggleTheme={handleToggleTheme}
@@ -64,7 +66,8 @@ export default function App() {
             </main>
 
             <Footer />
-          </div>
+            </div>
+          </BgmProvider>
         </BrowserRouter>
       </DataProvider>
     </AuthProvider>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { resolveImageUrl } from "../utils/helpers";
+import { resolveImageUrl, resolveAudioUrl } from "../utils/helpers";
 import { useData } from "../contexts/DataContext";
 import StoryBuilder from "../components/admin/StoryBuilder";
 import SideStoryBuilder from "../components/admin/SideStoryBuilder";
@@ -37,6 +37,12 @@ const CLOUDINARY_FOLDERS = [
     icon: "🏷️",
     hint: "Sticker / Stamp nhân vật trong game",
   },
+  {
+    path: "web_sekai/bgm",
+    label: "Nhạc nền (BGM)",
+    icon: "🎵",
+    hint: "File nhạc .ogg / .mp3 cho từng Event",
+  },
 ];
 
 function formatBytes(bytes = 0) {
@@ -70,6 +76,7 @@ export default function AdminPage() {
   const [deletingId, setDeletingId] = useState(null);
 
   const isStampFolder = activeFolder === "web_sekai/stamp";
+  const isBgmFolder = activeFolder === "web_sekai/bgm";
 
   const getAccessToken = async () => {
     const {
@@ -92,7 +99,7 @@ export default function AdminPage() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Không tải được danh sách ảnh.");
+        throw new Error(data.error || "Không tải được danh sách.");
       }
 
       if (cursor) {
@@ -114,9 +121,16 @@ export default function AdminPage() {
   }, [activeFolder, fetchAssets]);
 
   const handleUploadFiles = async (fileList) => {
-    const files = Array.from(fileList || []).filter((f) =>
-      f.type.startsWith("image/")
-    );
+    const files = Array.from(fileList || []).filter((f) => {
+      if (isBgmFolder) {
+        return (
+          f.type.startsWith("audio/") ||
+          f.name.toLowerCase().endsWith(".ogg") ||
+          f.name.toLowerCase().endsWith(".mp3")
+        );
+      }
+      return f.type.startsWith("image/");
+    });
     if (files.length === 0) return;
 
     if (!cloudName || !uploadPreset) {
@@ -142,7 +156,7 @@ export default function AdminPage() {
         formData.append("asset_folder", activeFolder);
 
         const res = await fetch(
-          `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+          `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
           { method: "POST", body: formData }
         );
         const data = await res.json();
@@ -154,11 +168,14 @@ export default function AdminPage() {
         uploadedItems.push({
           asset_id: data.asset_id,
           public_id: data.public_id,
+          resource_type:
+            data.resource_type || (isBgmFolder ? "video" : "image"),
           display_name:
             data.display_name || data.original_filename || file.name,
           format: data.format,
           width: data.width,
           height: data.height,
+          duration: data.duration || null,
           bytes: data.bytes,
           secure_url: data.secure_url,
           created_at: data.created_at,
@@ -190,15 +207,19 @@ export default function AdminPage() {
 
   const handleDeleteAsset = async (item) => {
     const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa vĩnh viễn ảnh "${item.display_name}" khỏi Cloudinary?\n(Nếu đang gắn link ảnh này trên web thì ảnh sẽ bị lỗi!)`
+      `Bạn có chắc muốn xóa vĩnh viễn file "${item.display_name}" khỏi Cloudinary?\n(Nếu đang gắn link file này trên web thì web sẽ bị mất file!)`
     );
     if (!confirmed) return;
 
     setDeletingId(item.public_id);
     try {
       const token = await getAccessToken();
+      const resType =
+        item.resource_type || (isBgmFolder ? "video" : "image");
       const res = await fetch(
-        `/api/cloudinary-assets?public_id=${encodeURIComponent(item.public_id)}`,
+        `/api/cloudinary-assets?public_id=${encodeURIComponent(
+          item.public_id
+        )}&resource_type=${resType}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
@@ -263,7 +284,7 @@ export default function AdminPage() {
               </span>
             </h1>
             <p className="text-xs text-muted">
-              Quản lý kho ảnh Cloudinary, Event Story & Side Story
+              Quản lý kho ảnh & BGM Cloudinary, Event Story & Side Story
             </p>
           </div>
         </div>
@@ -279,7 +300,7 @@ export default function AdminPage() {
                 : "text-muted hover:text-[var(--text)]"
             }`}
           >
-            🖼️ Kho ảnh Cloudinary
+            🖼️ Kho Cloudinary
           </button>
           <button
             type="button"
@@ -306,7 +327,7 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {/* Thông báo đồng bộ 1 lần từ JSON lên Supabase nếu DB chưa có dữ liệu */}
+      {/* Thông báo đồng bộ 1 lần từ JSON lên Supabase */}
       {(!isUsingDbEvents || !isUsingDbChars) && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border-[1.5px] border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs space-y-0.5">
@@ -330,7 +351,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* TAB 1: KHO ẢNH CLOUDINARY */}
+      {/* TAB 1: KHO CLOUDINARY (ẢNH + BGM) */}
       <div className={adminTab === "media" ? "space-y-5" : "hidden"}>
         <div className="flex justify-end">
           <button
@@ -343,8 +364,8 @@ export default function AdminPage() {
           </button>
         </div>
 
-        {/* Chọn thư mục */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {/* Chọn thư mục (6 folder) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {CLOUDINARY_FOLDERS.map((folder) => {
             const isActive = activeFolder === folder.path;
             return (
@@ -358,13 +379,15 @@ export default function AdminPage() {
                     : "border-border bg-surface hover:border-accent/60"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between gap-1 mb-1">
                   <span className="text-lg">{folder.icon}</span>
-                  <span className="text-[10px] font-bold text-muted font-mono">
+                  <span className="text-[10px] font-bold text-muted font-mono truncate">
                     {folder.path.replace("web_sekai/", "")}
                   </span>
                 </div>
-                <div className="font-extrabold text-sm">{folder.label}</div>
+                <div className="font-extrabold text-sm truncate">
+                  {folder.label}
+                </div>
                 <div className="text-[11px] text-muted line-clamp-1 mt-0.5">
                   {folder.hint}
                 </div>
@@ -373,7 +396,7 @@ export default function AdminPage() {
           })}
         </div>
 
-        {/* Khu vực Upload ảnh */}
+        {/* Khu vực Upload */}
         <section
           onDragOver={(e) => {
             e.preventDefault();
@@ -395,7 +418,7 @@ export default function AdminPage() {
             id="cloudinary-file-input"
             type="file"
             multiple
-            accept="image/*"
+            accept={isBgmFolder ? "audio/*,.ogg" : "image/*"}
             className="hidden"
             disabled={uploading}
             onChange={(e) => {
@@ -405,9 +428,10 @@ export default function AdminPage() {
           />
 
           <div className="max-w-md mx-auto space-y-2.5">
-            <div className="text-3xl">{isStampFolder ? "🏷️" : "☁️"}</div>
+            <div className="text-3xl">{currentFolderMeta?.icon || "☁️"}</div>
             <div className="text-sm font-extrabold">
-              Upload {isStampFolder ? "Stamp" : "ảnh"} vào thư mục{" "}
+              Upload {isBgmFolder ? "nhạc BGM" : isStampFolder ? "Stamp" : "ảnh"}{" "}
+              vào thư mục{" "}
               <code className="px-2 py-0.5 rounded bg-surface-alt border border-border text-accent">
                 {activeFolder}
               </code>
@@ -425,6 +449,8 @@ export default function AdminPage() {
             >
               {uploading
                 ? `⏳ Đang tải lên (${uploadProgress.done}/${uploadProgress.total})...`
+                : isBgmFolder
+                ? "🎵 Chọn file .ogg / .mp3 để Upload"
                 : isStampFolder
                 ? "📤 Chọn Stamp để Upload"
                 : "📤 Chọn ảnh để Upload"}
@@ -438,11 +464,12 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* Thư viện ảnh */}
+        {/* Thư viện File */}
         <section className="bg-surface border-[1.5px] border-border rounded-2xl sekai-shadow overflow-hidden">
           <div className="px-4 py-3 border-b-[1.5px] border-border bg-surface-alt flex items-center justify-between gap-3 flex-wrap">
             <div className="font-extrabold text-sm">
-              {currentFolderMeta?.icon} {isStampFolder ? "Stamp" : "Ảnh"} trong{" "}
+              {currentFolderMeta?.icon}{" "}
+              {isBgmFolder ? "Nhạc BGM" : isStampFolder ? "Stamp" : "Ảnh"} trong{" "}
               <span className="text-accent">{activeFolder}</span> (
               {filteredAssets.length})
             </div>
@@ -451,9 +478,7 @@ export default function AdminPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                isStampFolder ? "Tìm theo tên stamp..." : "Tìm theo tên file..."
-              }
+              placeholder="Tìm theo tên file..."
               className="w-full sm:w-64 px-3.5 py-1.5 rounded-full text-xs border-[1.5px] border-border bg-surface outline-none focus:border-accent"
             />
           </div>
@@ -469,7 +494,7 @@ export default function AdminPage() {
               </div>
             ) : filteredAssets.length === 0 ? (
               <div className="text-center py-12 text-sm text-muted">
-                Chưa có {isStampFolder ? "stamp" : "ảnh"} nào trong thư mục này.
+                Chưa có file nào trong thư mục này.
               </div>
             ) : (
               <div
@@ -488,23 +513,40 @@ export default function AdminPage() {
                       key={item.public_id}
                       className="rounded-xl border-[1.5px] border-border bg-surface-alt overflow-hidden flex flex-col"
                     >
-                      <div
-                        className={`relative bg-slate-900/10 dark:bg-slate-900 flex items-center justify-center overflow-hidden ${
-                          isStampFolder ? "aspect-square p-2.5" : "aspect-video"
-                        }`}
-                      >
-                        <img
-                          src={resolveImageUrl(item.secure_url)}
-                          alt={item.display_name}
-                          loading="lazy"
-                          className="w-full h-full object-contain"
-                        />
-                        {item.format && (
-                          <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold uppercase">
-                            {item.format}
-                          </span>
-                        )}
-                      </div>
+                      {isBgmFolder ? (
+                        <div className="p-3.5 bg-surface border-b border-border flex flex-col items-center justify-center gap-2.5">
+                          <div className="w-11 h-11 rounded-full bg-accent-soft text-accent flex items-center justify-center text-xl">
+                            🎵
+                          </div>
+                          <audio
+                            controls
+                            loop
+                            preload="none"
+                            src={resolveAudioUrl(item.secure_url)}
+                            className="w-full h-8"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className={`relative bg-slate-900/10 dark:bg-slate-900 flex items-center justify-center overflow-hidden ${
+                            isStampFolder
+                              ? "aspect-square p-2.5"
+                              : "aspect-video"
+                          }`}
+                        >
+                          <img
+                            src={resolveImageUrl(item.secure_url)}
+                            alt={item.display_name}
+                            loading="lazy"
+                            className="w-full h-full object-contain"
+                          />
+                          {item.format && (
+                            <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold uppercase">
+                              {item.format}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       <div className="p-3 flex flex-col flex-1 gap-2">
                         <div
@@ -515,7 +557,13 @@ export default function AdminPage() {
                         </div>
                         <div className="text-[11px] text-muted flex items-center justify-between">
                           <span>
-                            {item.width && item.height
+                            {isBgmFolder
+                              ? item.duration
+                                ? `${Math.round(item.duration)}s • ${(
+                                    item.format || "OGG"
+                                  ).toUpperCase()}`
+                                : (item.format || "AUDIO").toUpperCase()
+                              : item.width && item.height
                               ? `${item.width}×${item.height}`
                               : "—"}
                           </span>
@@ -540,7 +588,7 @@ export default function AdminPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="p-1.5 rounded-lg border border-border bg-surface hover:border-accent text-xs"
-                            title="Mở ảnh gốc"
+                            title="Mở file gốc"
                           >
                             ↗
                           </a>
@@ -550,7 +598,7 @@ export default function AdminPage() {
                             disabled={isDeleting}
                             onClick={() => handleDeleteAsset(item)}
                             className="p-1.5 rounded-lg border border-rose-500/30 text-rose-500 hover:bg-rose-500 hover:text-white text-xs disabled:opacity-50 transition"
-                            title="Xóa ảnh khỏi Cloudinary"
+                            title="Xóa khỏi Cloudinary"
                           >
                             {isDeleting ? "⏳" : "🗑️"}
                           </button>
