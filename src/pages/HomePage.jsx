@@ -253,7 +253,6 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
               background: "linear-gradient(135deg, #ff6699 0%, #884499 100%)",
             }}
           >
-            <span>🃏</span>
             <span>Side Story</span>
           </button>
 
