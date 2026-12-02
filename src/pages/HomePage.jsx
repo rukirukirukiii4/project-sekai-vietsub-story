@@ -10,7 +10,7 @@ const EVENT_ROUTE_PREFIX = "/event";
 
 const STORY_FILTERS = [
   { id: "all", label: "Tất cả truyện" },
-  { id: "key", label: "✦ Key Story" },
+  { id: "key", label: "Key Story" },
   { id: "main", label: "Main Story" },
   { id: "event", label: "Event Story" },
   { id: "mixed", label: "Mixed Event" },

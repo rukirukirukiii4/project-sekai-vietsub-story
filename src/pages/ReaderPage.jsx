@@ -228,7 +228,7 @@ export default function ReaderPage() {
           {creditItems.length > 0 && (
             <div className="mt-3.5 pt-3 border-t border-dashed border-border/80 flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted mr-1">
-                🎬 Credits:
+                Credits:
               </span>
               {creditItems.map((item) => (
                 <span
@@ -269,7 +269,7 @@ export default function ReaderPage() {
 
         <aside className="bg-surface border-[1.5px] border-border rounded-[16px] sekai-shadow overflow-hidden">
           <div className="px-4 py-3 border-b-[1.5px] border-border bg-surface-alt flex items-center justify-between font-extrabold text-sm">
-            <span>🃏 Thẻ Event & Side Story</span>
+            <span>Thẻ Event & Side Story</span>
             <span className="text-xs text-muted font-semibold">
               {event.cards?.length || 0} thẻ
             </span>

@@ -330,7 +330,7 @@ export default function AdminPage() {
                 : "text-muted hover:text-[var(--text)]"
             }`}
           >
-            🃏 Side Story
+            Side Story
           </button>
         </div>
       </div>

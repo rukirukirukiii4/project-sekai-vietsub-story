@@ -344,7 +344,7 @@ export default function SideStoryPage() {
                           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-[var(--text)] border-[1.5px] border-[var(--border)] hover:border-accent hover:bg-accent hover:text-white transition shadow-xs"
                           title="Đọc giới thiệu bản thân trước Anni 3 trên Facebook (tab mới)"
                         >
-                          <span>📖 Giới thiệu bản thân (Trước Anni 3)</span>
+                          <span>Giới thiệu bản thân (Trước Anni 3)</span>
                           <span className="text-[11px] opacity-80">↗</span>
                         </a>
                       ) : (
@@ -352,7 +352,7 @@ export default function SideStoryPage() {
                           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-muted border-[1.5px] border-dashed border-[var(--border)] opacity-50 cursor-not-allowed"
                           title="Chưa có link bài viết"
                         >
-                          <span>📖 Giới thiệu bản thân (Trước Anni 3)</span>
+                          <span>Giới thiệu bản thân (Trước Anni 3)</span>
                         </span>
                       )}
 
@@ -364,7 +364,7 @@ export default function SideStoryPage() {
                           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-[var(--text)] border-[1.5px] border-[var(--border)] hover:border-accent hover:bg-accent hover:text-white transition shadow-xs"
                           title="Đọc giới thiệu bản thân sau Anni 3 trên Facebook (tab mới)"
                         >
-                          <span>✨ Giới thiệu bản thân (Sau Anni 3)</span>
+                          <span>Giới thiệu bản thân (Sau Anni 3)</span>
                           <span className="text-[11px] opacity-80">↗</span>
                         </a>
                       ) : (
@@ -372,7 +372,7 @@ export default function SideStoryPage() {
                           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-muted border-[1.5px] border-dashed border-[var(--border)] opacity-50 cursor-not-allowed"
                           title="Chưa có link bài viết"
                         >
-                          <span>✨ Giới thiệu bản thân (Sau Anni 3)</span>
+                          <span>Giới thiệu bản thân (Sau Anni 3)</span>
                         </span>
                       )}
                     </div>

@@ -712,7 +712,7 @@ export default function StoryBuilder() {
           <div className="p-3.5 rounded-xl bg-surface-alt border border-border space-y-2.5">
             <div>
               <div className="text-xs font-extrabold">
-                🎬 Credits (Đội ngũ thực hiện)
+                Credits (Đội ngũ thực hiện)
               </div>
               <div className="text-[11px] text-muted">
                 Điền tên phụ trách từng khâu (mục nào bỏ trống sẽ tự ẩn trên
