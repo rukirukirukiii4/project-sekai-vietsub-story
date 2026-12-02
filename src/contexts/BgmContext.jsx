@@ -12,6 +12,10 @@ import { resolveAudioUrl } from "../utils/helpers";
 
 const BgmContext = createContext(null);
 
+// File WAV im lặng 1 frame để mở khóa Audio ngay trong cú click vào Splash
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
 export function BgmProvider({ children }) {
   const location = useLocation();
   const [isBgmEnabled, setIsBgmEnabled] = useLocalStorage(
@@ -20,21 +24,48 @@ export function BgmProvider({ children }) {
   );
   const [volume, setVolume] = useLocalStorage("sekai_bgm_volume_v1", 0.45);
 
+  const [hasEntered, setHasEntered] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [needsInteraction, setNeedsInteraction] = useState(false);
   const [currentTrack, setCurrentTrack] = useState(null);
 
   const audioRef = useRef(null);
   const voiceAudioRef = useRef(null);
+  const currentTrackRef = useRef(null);
+  const hasEnteredRef = useRef(false);
   const fadeTimerRef = useRef(null);
   const requestIdRef = useRef(0);
   const isFadingRef = useRef(false);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
+
+  useEffect(() => {
+    hasEnteredRef.current = hasEntered;
+  }, [hasEntered]);
+
+  // Nếu người dùng bắt đầu từ trang khác (như /event/1) và bấm chuột chuyển trang -> coi như đã tương tác
+  useEffect(() => {
+    if (hasEntered) return;
+    if (location.pathname === "/" || location.pathname === "/side-stories") {
+      return;
+    }
+
+    const markEntered = () => {
+      hasEnteredRef.current = true;
+      setHasEntered(true);
+    };
+
+    window.addEventListener("click", markEntered, { once: true });
+    return () => window.removeEventListener("click", markEntered);
+  }, [hasEntered, location.pathname]);
 
   // Khởi tạo Audio cho BGM và Voice nhân vật
   useEffect(() => {
     const audio = new Audio();
     audio.loop = true;
-    audio.preload = "none";
+    audio.preload = "auto";
     audioRef.current = audio;
 
     const voiceAudio = new Audio();
@@ -98,7 +129,7 @@ export function BgmProvider({ children }) {
     [clearFade]
   );
 
-  // Tắt BGM Event mượt mà
+  // Tắt BGM mượt mà
   const stopBgm = useCallback(() => {
     requestIdRef.current += 1;
     const myId = requestIdRef.current;
@@ -129,13 +160,17 @@ export function BgmProvider({ children }) {
 
       if (!resolved) {
         setCurrentTrack(null);
+        currentTrackRef.current = null;
         stopBgm();
         return;
       }
 
-      setCurrentTrack({ url: resolved, title, eventId });
+      const nextTrack = { url: resolved, title, eventId };
+      setCurrentTrack(nextTrack);
+      currentTrackRef.current = nextTrack;
 
-      if (!isBgmEnabled) {
+      // Chờ người dùng bấm qua màn hình chào mới phát tiếng
+      if (!hasEnteredRef.current || !isBgmEnabled) {
         return;
       }
 
@@ -177,6 +212,53 @@ export function BgmProvider({ children }) {
     [isBgmEnabled, volume, animateVolume, stopBgm]
   );
 
+  // Hàm được gọi khi người dùng chạm vào WelcomeSplash
+  const enterSite = useCallback(
+    ({ enableBgm = true } = {}) => {
+      hasEnteredRef.current = true;
+      setHasEntered(true);
+      setNeedsInteraction(false);
+
+      if (!enableBgm) {
+        setIsBgmEnabled(false);
+        return;
+      }
+
+      // Mở khóa sẵn voiceAudioRef cho trang Side Story
+      if (voiceAudioRef.current) {
+        voiceAudioRef.current.src = SILENT_WAV;
+        voiceAudioRef.current.play().catch(() => {});
+      }
+
+      const track = currentTrackRef.current;
+      const audio = audioRef.current;
+
+      if (location.pathname === "/" && isBgmEnabled && audio) {
+        if (track?.url) {
+          requestIdRef.current += 1;
+          const myId = requestIdRef.current;
+          audio.src = track.url;
+          audio.loop = true;
+          audio.currentTime = 0;
+          audio.volume = 0;
+          audio
+            .play()
+            .then(() => {
+              if (myId !== requestIdRef.current) return;
+              setIsPlaying(true);
+              animateVolume(0, volume, 450);
+            })
+            .catch(() => setNeedsInteraction(true));
+        } else {
+          // Nếu Supabase đang tải dở bài đầu -> mở khóa sẵn Audio bằng file im lặng
+          audio.src = SILENT_WAV;
+          audio.play().catch(() => {});
+        }
+      }
+    },
+    [location.pathname, isBgmEnabled, volume, setIsBgmEnabled, animateVolume]
+  );
+
   // Phát Voice tên nhân vật 1 lần (không loop)
   const playVoice = useCallback((url) => {
     const voiceAudio = voiceAudioRef.current;
@@ -198,7 +280,6 @@ export function BgmProvider({ children }) {
     }
   }, []);
 
-  // Tắt Voice nhân vật
   const stopVoice = useCallback(() => {
     const voiceAudio = voiceAudioRef.current;
     if (!voiceAudio) return;
@@ -267,6 +348,8 @@ export function BgmProvider({ children }) {
   return (
     <BgmContext.Provider
       value={{
+        hasEntered,
+        enterSite,
         isBgmEnabled,
         volume,
         isPlaying,

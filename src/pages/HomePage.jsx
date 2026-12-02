@@ -159,6 +159,13 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
     );
   }, [activeEvent, playEventBgm, stopBgm]);
 
+  // Reset key khi unmount (hỗ trợ React 18 StrictMode ở local)
+  useEffect(() => {
+    return () => {
+      lastPlayedKeyRef.current = null;
+    };
+  }, []);
+
   const activeUnitInfo = activeEvent
     ? UNITS[activeEvent.unit] || UNITS.all
     : UNITS[selectedUnit] || UNITS.all;
@@ -226,9 +233,10 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
 
         {/* Cụm HUD phải */}
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Nút chuyển sang trang Side Story nhân vật */}
+          {/* Nút chuyển sang trang Side Story nhân vật + phát luôn voice Miku */}
           <button
             type="button"
+            data-bgm-ignore-unlock="true"
             onClick={() => {
               stopBgm();
               const miku =
@@ -404,6 +412,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                   <button
                     key={ev.id}
                     type="button"
+                    data-bgm-ignore-unlock="true"
                     onClick={() => handleSelectEvent(ev)}
                     onDoubleClick={() => handleOpenReader(ev)}
                     className={`group relative w-full text-left rounded-xl overflow-visible transition-all duration-200 shrink-0 ${
@@ -491,21 +500,28 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
                 <div className="sekai-glass absolute top-3.5 right-3.5 z-20 px-3 py-1.5 rounded-full flex items-center gap-2.5 shadow-md max-w-[90%]">
                   <button
                     type="button"
+                    data-bgm-ignore-unlock="true"
                     onClick={toggleBgm}
                     className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--text)] hover:text-accent transition"
                     title={
-                      isBgmEnabled && !needsInteraction
-                        ? "Tắt nhạc nền"
-                        : "Bật nhạc nền"
+                      !isBgmEnabled
+                        ? "Bật nhạc nền"
+                        : needsInteraction
+                        ? "Bấm để phát nhạc nền"
+                        : "Tắt nhạc nền"
                     }
                   >
                     <span className="text-sm">
-                      {!isBgmEnabled ? "🔇" : isPlaying ? "🔊" : "🎵"}
+                      {!isBgmEnabled
+                        ? "🔇"
+                        : isPlaying
+                        ? "🔊"
+                        : needsInteraction
+                        ? "▶️"
+                        : "🎵"}
                     </span>
-                    <span className="truncate max-w-[140px] sm:max-w-[200px]">
-                      {needsInteraction && isBgmEnabled
-                        ? "Bấm để phát BGM"
-                        : activeEvent.bgmTitle || "Nhạc nền Event"}
+                    <span className="truncate max-w-[150px] sm:max-w-[210px]">
+                      {activeEvent.bgmTitle || "Nhạc nền Event"}
                     </span>
                   </button>
 

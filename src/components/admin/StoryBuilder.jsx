@@ -11,6 +11,14 @@ const STORY_TYPES = [
   { value: "compilation", label: "Tổng hợp (Compilation)" },
 ];
 
+const CREDIT_FIELDS = [
+  { key: "trans", label: "Trans", placeholder: "Ví dụ: Ruki" },
+  { key: "pr", label: "PR", placeholder: "Ví dụ: Ruki" },
+  { key: "edit", label: "Edit", placeholder: "Ví dụ: Ruki" },
+  { key: "encode", label: "Encode", placeholder: "Ví dụ: Ruki" },
+  { key: "qc", label: "QC", placeholder: "Ví dụ: Ruki" },
+];
+
 const createEmptyChapter = (ep = 1) => ({
   ep: String(ep),
   title: "",
@@ -41,6 +49,13 @@ const createInitialForm = () => ({
   logo: "",
   bgm: "",
   bgmTitle: "",
+  credits: {
+    trans: "",
+    pr: "",
+    edit: "",
+    encode: "",
+    qc: "",
+  },
   summary: "",
   chapters: [createEmptyChapter(1)],
   cards: [createEmptyCard()],
@@ -55,11 +70,22 @@ export default function StoryBuilder() {
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
 
-  // State upload & chọn BGM trực tiếp
   const [uploadingBgm, setUploadingBgm] = useState(false);
   const [bgmPickerOpen, setBgmPickerOpen] = useState(false);
   const [bgmList, setBgmList] = useState([]);
   const [loadingBgmList, setLoadingBgmList] = useState(false);
+
+  // Tự thu thập các tên thành viên từng nhập ở các Event trước để gợi ý nhanh
+  const savedStaffNames = useMemo(() => {
+    const set = new Set();
+    events.forEach((ev) => {
+      if (!ev.credits) return;
+      Object.values(ev.credits).forEach((val) => {
+        if (val && String(val).trim()) set.add(String(val).trim());
+      });
+    });
+    return Array.from(set);
+  }, [events]);
 
   const isDuplicateId = useMemo(() => {
     const cleanId = form.id.trim();
@@ -71,7 +97,16 @@ export default function StoryBuilder() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Upload file nhạc .ogg/.mp3 thẳng lên thư mục web_sekai/bgm trên Cloudinary
+  const updateCredit = (creditKey, value) => {
+    setForm((prev) => ({
+      ...prev,
+      credits: {
+        ...prev.credits,
+        [creditKey]: value,
+      },
+    }));
+  };
+
   const handleUploadBgmFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -80,7 +115,9 @@ export default function StoryBuilder() {
     const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
     const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
     if (!cloudName || !uploadPreset) {
-      alert("Thiếu VITE_CLOUDINARY_CLOUD_NAME hoặc VITE_CLOUDINARY_UPLOAD_PRESET!");
+      alert(
+        "Thiếu VITE_CLOUDINARY_CLOUD_NAME hoặc VITE_CLOUDINARY_UPLOAD_PRESET!"
+      );
       return;
     }
 
@@ -111,7 +148,6 @@ export default function StoryBuilder() {
     }
   };
 
-  // Mở danh sách BGM đã up trên Cloudinary để chọn nhanh
   const handleToggleBgmPicker = async () => {
     if (bgmPickerOpen) {
       setBgmPickerOpen(false);
@@ -139,7 +175,6 @@ export default function StoryBuilder() {
     }
   };
 
-  // Chọn 1 Event có sẵn để sửa
   const handleSelectEdit = (ev) => {
     setEditingId(ev.id);
     setStatusMsg({ type: "", text: "" });
@@ -158,6 +193,13 @@ export default function StoryBuilder() {
       logo: ev.logo || "",
       bgm: ev.bgm || "",
       bgmTitle: ev.bgmTitle || "",
+      credits: {
+        trans: ev.credits?.trans || "",
+        pr: ev.credits?.pr || "",
+        edit: ev.credits?.edit || "",
+        encode: ev.credits?.encode || "",
+        qc: ev.credits?.qc || "",
+      },
       summary: ev.summary || "",
       chapters:
         ev.chapters && ev.chapters.length > 0
@@ -184,7 +226,6 @@ export default function StoryBuilder() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Chapters (tối thiểu 1)
   const handleAddChapter = () => {
     setForm((prev) => {
       const lastEp = String(
@@ -220,7 +261,6 @@ export default function StoryBuilder() {
     }));
   };
 
-  // Cards (tối thiểu 1)
   const handleAddCard = () => {
     setForm((prev) => ({
       ...prev,
@@ -252,7 +292,6 @@ export default function StoryBuilder() {
     setForm(createInitialForm());
   };
 
-  // Lưu thẳng lên Supabase
   const handleSubmitStory = async (e) => {
     e.preventDefault();
     setStatusMsg({ type: "", text: "" });
@@ -306,6 +345,13 @@ export default function StoryBuilder() {
       logo: form.logo.trim(),
       bgm: form.bgm.trim(),
       bgmTitle: form.bgmTitle.trim(),
+      credits: {
+        trans: form.credits.trans.trim(),
+        pr: form.credits.pr.trim(),
+        edit: form.credits.edit.trim(),
+        encode: form.credits.encode.trim(),
+        qc: form.credits.qc.trim(),
+      },
       summary: form.summary.trim(),
       sortOrder: form.sortOrder,
       chapters: form.chapters.map((ch, idx) => {
@@ -363,6 +409,12 @@ export default function StoryBuilder() {
       <datalist id="sekai-character-names">
         {characters.map((c) => (
           <option key={c.id} value={c.name} />
+        ))}
+      </datalist>
+
+      <datalist id="sekai-credit-names">
+        {savedStaffNames.map((name) => (
+          <option key={name} value={name} />
         ))}
       </datalist>
 
@@ -581,7 +633,6 @@ export default function StoryBuilder() {
               </div>
             </div>
 
-            {/* Danh sách chọn nhanh từ kho BGM Cloudinary */}
             {bgmPickerOpen && (
               <div className="p-2.5 rounded-xl bg-surface border border-border max-h-48 overflow-y-auto unit-scrollbar space-y-1.5">
                 {loadingBgmList ? (
@@ -655,6 +706,37 @@ export default function StoryBuilder() {
                 />
               </div>
             )}
+          </div>
+
+          {/* Credits (Đội ngũ thực hiện) */}
+          <div className="p-3.5 rounded-xl bg-surface-alt border border-border space-y-2.5">
+            <div>
+              <div className="text-xs font-extrabold">
+                🎬 Credits (Đội ngũ thực hiện)
+              </div>
+              <div className="text-[11px] text-muted">
+                Điền tên phụ trách từng khâu (mục nào bỏ trống sẽ tự ẩn trên
+                trang đọc)
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              {CREDIT_FIELDS.map((cf) => (
+                <div key={cf.key}>
+                  <label className="block text-[11px] font-bold text-muted mb-1">
+                    {cf.label}
+                  </label>
+                  <input
+                    type="text"
+                    list="sekai-credit-names"
+                    value={form.credits[cf.key]}
+                    onChange={(e) => updateCredit(cf.key, e.target.value)}
+                    placeholder={cf.placeholder}
+                    className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
           <div>

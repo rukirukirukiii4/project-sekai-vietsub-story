@@ -83,6 +83,14 @@ export default function ReaderPage() {
   const unitInfo = UNITS[event.unit] || UNITS.all;
   const { watchedChapters, percent } = getEventProgress(event);
 
+  const creditItems = [
+    { label: "Trans", value: event.credits?.trans },
+    { label: "PR", value: event.credits?.pr },
+    { label: "Edit", value: event.credits?.edit },
+    { label: "Encode", value: event.credits?.encode },
+    { label: "QC", value: event.credits?.qc },
+  ].filter((c) => c.value && String(c.value).trim());
+
   const handleSelectChapter = (epIdx) => {
     const ch = event.chapters[epIdx];
     if (!ch) return;
@@ -215,6 +223,25 @@ export default function ReaderPage() {
             <p className="text-sm text-muted leading-relaxed max-w-4xl">
               {event.summary}
             </p>
+          )}
+
+          {creditItems.length > 0 && (
+            <div className="mt-3.5 pt-3 border-t border-dashed border-border/80 flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted mr-1">
+                🎬 Credits:
+              </span>
+              {creditItems.map((item) => (
+                <span
+                  key={item.label}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-border bg-surface-alt/90 backdrop-blur-xs"
+                >
+                  <span className="font-extrabold text-accent">
+                    {item.label}:
+                  </span>
+                  <span className="font-bold">{item.value}</span>
+                </span>
+              ))}
+            </div>
           )}
         </div>
       </section>

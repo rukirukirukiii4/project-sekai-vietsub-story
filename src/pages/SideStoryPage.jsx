@@ -20,7 +20,7 @@ export default function SideStoryPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { characters: charactersData } = useData();
-  const { playVoice } = useBgm();
+  const { playVoice, hasEntered } = useBgm();
 
   const defaultCharId =
     charactersData.find((c) => c.id === "miku")?.id ||
@@ -55,12 +55,13 @@ export default function SideStoryPage() {
 
   // Trường hợp vào thẳng /side-stories bằng URL hoặc bấm F5 -> thử tự phát voice của Miku
   useEffect(() => {
+    if (!hasEntered) return;
     if (initialHandledRef.current) return;
     if (!activeChar?.voiceUrl) return;
 
     initialHandledRef.current = true;
     playVoice(activeChar.voiceUrl);
-  }, [activeChar?.voiceUrl, playVoice]);
+  }, [hasEntered, activeChar?.voiceUrl, playVoice]);
 
   const handleSelectCharacter = (char, e) => {
     const id = char.id;

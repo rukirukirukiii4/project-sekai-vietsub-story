@@ -2,15 +2,16 @@ import { useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { AuthProvider } from "./contexts/AuthContext";
-import Header from "./components/common/Header";
-import Footer from "./components/common/Footer";
-import HomePage from "./pages/HomePage";
-import ReaderPage from "./pages/ReaderPage";
-import AdminRoute from "./components/common/AdminRoute";
-import AdminPage from "./pages/AdminPage";
-import SideStoryPage from "./pages/SideStoryPage";
 import { DataProvider } from "./contexts/DataContext";
 import { BgmProvider } from "./contexts/BgmContext";
+import Header from "./components/common/Header";
+import Footer from "./components/common/Footer";
+import WelcomeSplash from "./components/common/WelcomeSplash";
+import AdminRoute from "./components/common/AdminRoute";
+import HomePage from "./pages/HomePage";
+import ReaderPage from "./pages/ReaderPage";
+import AdminPage from "./pages/AdminPage";
+import SideStoryPage from "./pages/SideStoryPage";
 
 export default function App() {
   const [theme, setTheme] = useLocalStorage("sekai_story_theme_v1", "light");
@@ -34,38 +35,39 @@ export default function App() {
       <DataProvider>
         <BrowserRouter>
           <BgmProvider>
+            <WelcomeSplash />
             <div className="min-h-screen flex flex-col">
-            <Header
-              isDark={theme === "dark"}
-              onToggleTheme={handleToggleTheme}
-              onResetUnit={() => setSelectedUnit("all")}
-            />
+              <Header
+                isDark={theme === "dark"}
+                onToggleTheme={handleToggleTheme}
+                onResetUnit={() => setSelectedUnit("all")}
+              />
 
-            <main className="flex-1 w-full max-w-[1240px] mx-auto px-5 pt-6 pb-16">
-              <Routes>
-                <Route
-                  path="/"
-                  element={
-                    <HomePage
-                      selectedUnit={selectedUnit}
-                      onUnitChange={setSelectedUnit}
-                    />
-                  }
-                />
-                <Route path="/event/:eventId" element={<ReaderPage />} />
-                <Route
-                  path="/admin"
-                  element={
-                    <AdminRoute>
-                      <AdminPage />
-                    </AdminRoute>
-                  }
-                />
-                <Route path="/side-stories" element={<SideStoryPage />} />
-              </Routes>
-            </main>
+              <main className="flex-1 w-full max-w-[1240px] mx-auto px-5 pt-6 pb-16">
+                <Routes>
+                  <Route
+                    path="/"
+                    element={
+                      <HomePage
+                        selectedUnit={selectedUnit}
+                        onUnitChange={setSelectedUnit}
+                      />
+                    }
+                  />
+                  <Route path="/event/:eventId" element={<ReaderPage />} />
+                  <Route
+                    path="/admin"
+                    element={
+                      <AdminRoute>
+                        <AdminPage />
+                      </AdminRoute>
+                    }
+                  />
+                  <Route path="/side-stories" element={<SideStoryPage />} />
+                </Routes>
+              </main>
 
-            <Footer />
+              <Footer />
             </div>
           </BgmProvider>
         </BrowserRouter>
