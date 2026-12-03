@@ -13,7 +13,7 @@ export default function ChapterList({
       {/* Header kèm Thanh tiến trình */}
       <div className="px-4 py-3 border-b-[1.5px] border-border bg-surface-alt space-y-2">
         <div className="flex items-center justify-between font-extrabold text-sm">
-          <span>📖 Danh sách Chapter ({chapters.length} tập)</span>
+          <span>Danh sách Chapter ({chapters.length} tập)</span>
           <span
             className={`text-xs font-extrabold ${
               percent === 100 ? "text-emerald-500" : "text-accent"

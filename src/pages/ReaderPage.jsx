@@ -8,16 +8,23 @@ import {
 } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import { useData } from "../contexts/DataContext";
+import { useBgm } from "../contexts/BgmContext";
 import VideoPlayer from "../components/reader/VideoPlayer";
 import ChapterList from "../components/reader/ChapterList";
 import GachaCardItem from "../components/reader/GachaCardItem";
-import { useBgm } from "../contexts/BgmContext";
+
+function getChapterCredits(chapter, fallbackEventCredits) {
+  const chCre = chapter?.credits || {};
+  const hasChCre = Object.values(chCre).some((v) => v && String(v).trim());
+  return hasChCre ? chCre : fallbackEventCredits || {};
+}
 
 export default function ReaderPage() {
   const { eventId } = useParams();
   const navigate = useNavigate();
   const { markChapterWatched, getEventProgress } = useAuth();
   const { events: eventsData, dataLoading } = useData();
+  const { stopBgm } = useBgm();
 
   const event = eventsData.find((ev) => ev.id === eventId);
   const storyLabel =
@@ -26,13 +33,12 @@ export default function ReaderPage() {
       : event?.keyStory || event?.type?.toLowerCase() === "key"
       ? "KEY STORY"
       : "EVENT STORY";
-  
-  const { stopBgm } = useBgm();
-    useEffect(() => {
-      stopBgm();
-    }, [stopBgm]);
 
   const [playing, setPlaying] = useState(null);
+
+  useEffect(() => {
+    stopBgm();
+  }, [stopBgm]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -49,6 +55,7 @@ export default function ReaderPage() {
         badge: `${storyLabel} • ${formatEpisodeTag(ch.ep, 0)}`,
         title: ch.title,
         youtube: ch.youtube,
+        credits: getChapterCredits(ch, event.credits),
         epIndex: 0,
       });
       markChapterWatched(event.id, 0);
@@ -83,14 +90,6 @@ export default function ReaderPage() {
   const unitInfo = UNITS[event.unit] || UNITS.all;
   const { watchedChapters, percent } = getEventProgress(event);
 
-  const creditItems = [
-    { label: "Trans", value: event.credits?.trans },
-    { label: "PR", value: event.credits?.pr },
-    { label: "Edit", value: event.credits?.edit },
-    { label: "Encode", value: event.credits?.encode },
-    { label: "QC", value: event.credits?.qc },
-  ].filter((c) => c.value && String(c.value).trim());
-
   const handleSelectChapter = (epIdx) => {
     const ch = event.chapters[epIdx];
     if (!ch) return;
@@ -100,6 +99,7 @@ export default function ReaderPage() {
       badge: `${storyLabel} • ${formatEpisodeTag(ch.ep, epIdx)}`,
       title: ch.title,
       youtube: ch.youtube,
+      credits: getChapterCredits(ch, event.credits),
       epIndex: epIdx,
     });
     markChapterWatched(event.id, epIdx);
@@ -118,6 +118,7 @@ export default function ReaderPage() {
       badge: `SIDE STORY ${part} • ${card.character}`,
       title: `${card.title} (Phần ${part})`,
       youtube: part === 1 ? card.sideStory1 : card.sideStory2,
+      credits: null,
       epIndex: null,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -182,7 +183,6 @@ export default function ReaderPage() {
               </span>
             )}
 
-            {/* Ruy-băng loại truyện (Main Story / Key Story / Event Story) */}
             <span
               className="sekai-ribbon pl-2.5 pr-4 py-1 text-[11px] font-extrabold text-white"
               style={{
@@ -224,25 +224,6 @@ export default function ReaderPage() {
               {event.summary}
             </p>
           )}
-
-          {creditItems.length > 0 && (
-            <div className="mt-3.5 pt-3 border-t border-dashed border-border/80 flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted mr-1">
-                Credits:
-              </span>
-              {creditItems.map((item) => (
-                <span
-                  key={item.label}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-border bg-surface-alt/90 backdrop-blur-xs"
-                >
-                  <span className="font-extrabold text-accent">
-                    {item.label}:
-                  </span>
-                  <span className="font-bold">{item.value}</span>
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       </section>
 
@@ -269,7 +250,7 @@ export default function ReaderPage() {
 
         <aside className="bg-surface border-[1.5px] border-border rounded-[16px] sekai-shadow overflow-hidden">
           <div className="px-4 py-3 border-b-[1.5px] border-border bg-surface-alt flex items-center justify-between font-extrabold text-sm">
-            <span>Thẻ Event & Side Story</span>
+            <span>🃏 Thẻ Event & Side Story</span>
             <span className="text-xs text-muted font-semibold">
               {event.cards?.length || 0} thẻ
             </span>
