@@ -13,8 +13,8 @@ const STORY_TYPES = [
 
 const CREDIT_FIELDS = [
   { key: "trans", label: "Trans", placeholder: "Ruki" },
-  { key: "pr", label: "PR", placeholder: "Hasa" },
-  { key: "edit", label: "Edit", placeholder: "Hatsume" },
+  { key: "pr", label: "PR", placeholder: "Ruki" },
+  { key: "edit", label: "Edit", placeholder: "Ruki" },
   { key: "encode", label: "Encode", placeholder: "Ruki" },
   { key: "qc", label: "QC", placeholder: "Ruki" },
 ];
