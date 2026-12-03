@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useData } from "../../contexts/DataContext";
 import { supabase } from "../../lib/supabase";
 import { resolveImageUrl, resolveAudioUrl } from "../../utils/helpers";
+import CloudinaryImageField from "./CloudinaryImageField";
 
 export default function SideStoryBuilder() {
   const { characters, saveSideStory, deleteSideStory, saveCharacterVoice } =
@@ -387,18 +388,15 @@ export default function SideStoryBuilder() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="block text-xs font-bold text-muted mb-1">
-              Link ảnh Icon thẻ
-            </label>
-            <input
-              type="text"
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
-              placeholder="https://res.cloudinary.com/..."
-              className="w-full px-3 py-2 rounded-xl text-xs border-[1.5px] border-border bg-surface-alt outline-none focus:border-accent"
-            />
-          </div>
+          <CloudinaryImageField
+            label="Ảnh Icon thẻ"
+            folder="web_sekai/cards"
+            value={icon}
+            onChange={setIcon}
+            placeholder="Dán link hoặc bấm Chọn..."
+            dropdownAlign="left"
+            previewHeightClass="h-14"
+          />
           <div>
             <label className="block text-xs font-bold text-muted mb-1">
               Link Facebook Phần 1

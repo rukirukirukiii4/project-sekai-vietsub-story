@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { useData } from "../../contexts/DataContext";
 import { supabase } from "../../lib/supabase";
 import { UNITS } from "../../constants/units";
-import { resolveImageUrl, resolveAudioUrl } from "../../utils/helpers";
+import { resolveAudioUrl } from "../../utils/helpers";
+import CloudinaryImageField from "./CloudinaryImageField";
 
 const STORY_TYPES = [
   { value: "event", label: "Event Story" },
@@ -77,7 +78,6 @@ export default function StoryBuilder() {
   const [bgmList, setBgmList] = useState([]);
   const [loadingBgmList, setLoadingBgmList] = useState(false);
 
-  // Thu thập tên thành viên từ cả các chap lẫn event cũ để gợi ý khi gõ
   const savedStaffNames = useMemo(() => {
     const set = new Set();
     events.forEach((ev) => {
@@ -232,7 +232,6 @@ export default function StoryBuilder() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Chapters (tối thiểu 1)
   const handleAddChapter = () => {
     setForm((prev) => {
       const lastEp = String(
@@ -277,11 +276,11 @@ export default function StoryBuilder() {
     }));
   };
 
-  // Copy credit từ tập ngay phía trên xuống tập hiện tại
   const handleCopyFromPrevChapter = (index) => {
     if (index <= 0) return;
     setForm((prev) => {
-      const prevCredits = prev.chapters[index - 1]?.credits || createEmptyCredits();
+      const prevCredits =
+        prev.chapters[index - 1]?.credits || createEmptyCredits();
       return {
         ...prev,
         chapters: prev.chapters.map((ch, i) =>
@@ -291,7 +290,6 @@ export default function StoryBuilder() {
     });
   };
 
-  // Áp dụng credit của tập này cho toàn bộ các tập
   const handleApplyCreditsToAll = (sourceIndex) => {
     setForm((prev) => {
       const sourceCredits =
@@ -314,7 +312,6 @@ export default function StoryBuilder() {
     }));
   };
 
-  // Cards (tối thiểu 1)
   const handleAddCard = () => {
     setForm((prev) => ({
       ...prev,
@@ -399,7 +396,7 @@ export default function StoryBuilder() {
       logo: form.logo.trim(),
       bgm: form.bgm.trim(),
       bgmTitle: form.bgmTitle.trim(),
-      credits: {}, // Lưu theo từng chapter
+      credits: {},
       summary: form.summary.trim(),
       sortOrder: form.sortOrder,
       chapters: form.chapters.map((ch, idx) => {
@@ -615,35 +612,32 @@ export default function StoryBuilder() {
             </div>
           </div>
 
-          {/* Link ảnh */}
+          {/* Link ảnh với Dropdown chọn từ Cloudinary (1 hàng 4 ảnh) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-            {[
-              { key: "banner", label: "Link Banner (5:2)" },
-              { key: "bgImage", label: "Link Background (16:9)" },
-              { key: "logo", label: "Link Logo Event" },
-            ].map((imgField) => (
-              <div key={imgField.key} className="space-y-1.5">
-                <label className="block text-xs font-bold text-muted">
-                  {imgField.label}
-                </label>
-                <input
-                  type="text"
-                  value={form[imgField.key]}
-                  onChange={(e) => updateField(imgField.key, e.target.value)}
-                  placeholder="Dán link Cloudinary hoặc /..."
-                  className="w-full px-3 py-2 rounded-xl text-xs border-[1.5px] border-border bg-surface-alt outline-none focus:border-accent"
-                />
-                {form[imgField.key] && (
-                  <div className="h-16 rounded-lg border border-border bg-slate-900/10 dark:bg-slate-900 overflow-hidden flex items-center justify-center p-1">
-                    <img
-                      src={resolveImageUrl(form[imgField.key])}
-                      alt={imgField.label}
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
+            <CloudinaryImageField
+              label="Link Banner (5:2)"
+              folder="web_sekai/banner_images"
+              value={form.banner}
+              onChange={(url) => updateField("banner", url)}
+              dropdownAlign="left"
+              previewHeightClass="h-16"
+            />
+            <CloudinaryImageField
+              label="Link Background (16:9)"
+              folder="web_sekai/bg_image"
+              value={form.bgImage}
+              onChange={(url) => updateField("bgImage", url)}
+              dropdownAlign="left"
+              previewHeightClass="h-16"
+            />
+            <CloudinaryImageField
+              label="Link Logo Event"
+              folder="web_sekai/event_logo"
+              value={form.logo}
+              onChange={(url) => updateField("logo", url)}
+              dropdownAlign="right"
+              previewHeightClass="h-16"
+            />
           </div>
 
           {/* Nhạc nền BGM của Event */}
@@ -787,8 +781,7 @@ export default function StoryBuilder() {
                 tập)
               </h2>
               <p className="text-xs text-muted">
-                Tối thiểu 1 tập. Ô EP hỗ trợ số (1, 2) hoặc chữ (OP, LN...). Có
-                thể nhập Credits riêng cho từng tập.
+                Tối thiểu 1 tập. Ô EP hỗ trợ số (1, 2) hoặc chữ (OP, LN...).
               </p>
             </div>
             <button
@@ -809,7 +802,6 @@ export default function StoryBuilder() {
                   key={idx}
                   className="p-3.5 rounded-xl bg-surface-alt border-[1.5px] border-border space-y-3"
                 >
-                  {/* Hàng chính: EP, Tên tập, YouTube, Xóa */}
                   <div className="grid grid-cols-1 md:grid-cols-[90px_1fr_1fr_auto] gap-2.5 items-center">
                     <input
                       type="text"
@@ -849,7 +841,6 @@ export default function StoryBuilder() {
                     </button>
                   </div>
 
-                  {/* Hàng Credits riêng của tập này */}
                   <div className="pt-2.5 border-t border-dashed border-border space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="text-[11px] font-extrabold text-muted">
@@ -908,7 +899,7 @@ export default function StoryBuilder() {
           </div>
         </section>
 
-        {/* 3. CARDS (Tối thiểu 1) */}
+        {/* 3. CARDS (Tối thiểu 1) - có Dropdown chọn ảnh từ web_sekai/cards */}
         <section className="bg-surface border-[1.5px] border-border rounded-2xl p-4 md:p-5 sekai-shadow space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap border-b border-border pb-3">
             <div>
@@ -981,43 +972,25 @@ export default function StoryBuilder() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="space-y-1.5">
-                    <input
-                      type="text"
-                      value={card.untrained}
-                      onChange={(e) =>
-                        handleUpdateCard(idx, "untrained", e.target.value)
-                      }
-                      placeholder="Link ảnh chưa thức tỉnh (untrained)"
-                      className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
-                    />
-                    {card.untrained && (
-                      <img
-                        src={resolveImageUrl(card.untrained)}
-                        alt="Untrained"
-                        className="h-20 rounded-lg border border-border object-cover"
-                      />
-                    )}
-                  </div>
+                  <CloudinaryImageField
+                    label="Ảnh chưa thức tỉnh (untrained)"
+                    folder="web_sekai/cards"
+                    value={card.untrained}
+                    onChange={(url) => handleUpdateCard(idx, "untrained", url)}
+                    placeholder="Dán link hoặc bấm Chọn..."
+                    dropdownAlign="left"
+                    previewHeightClass="h-20"
+                  />
 
-                  <div className="space-y-1.5">
-                    <input
-                      type="text"
-                      value={card.trained}
-                      onChange={(e) =>
-                        handleUpdateCard(idx, "trained", e.target.value)
-                      }
-                      placeholder="Link ảnh đã thức tỉnh (trained - bỏ trống nếu 2★)"
-                      className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
-                    />
-                    {card.trained && (
-                      <img
-                        src={resolveImageUrl(card.trained)}
-                        alt="Trained"
-                        className="h-20 rounded-lg border border-border object-cover"
-                      />
-                    )}
-                  </div>
+                  <CloudinaryImageField
+                    label="Ảnh đã thức tỉnh (trained - bỏ trống nếu 2★)"
+                    folder="web_sekai/cards"
+                    value={card.trained}
+                    onChange={(url) => handleUpdateCard(idx, "trained", url)}
+                    placeholder="Dán link hoặc bấm Chọn..."
+                    dropdownAlign="right"
+                    previewHeightClass="h-20"
+                  />
 
                   <input
                     type="text"
