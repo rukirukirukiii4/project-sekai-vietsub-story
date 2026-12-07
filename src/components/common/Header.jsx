@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import siteConfig from "../../data/siteConfig.json";
 import { useAuth } from "../../contexts/AuthContext";
 import AuthModal from "./AuthModal";
+import NotificationBell from "./NotificationBell";
 
 export default function Header({ isDark, onToggleTheme, onResetUnit }) {
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ export default function Header({ isDark, onToggleTheme, onResetUnit }) {
             >
               {isDark ? "☀️ Giao diện sáng" : "🌙 Giao diện tối"}
             </button>
-
+            {currentUser && <NotificationBell />}
             <button
               type="button"
               onClick={() => setAuthOpen(true)}
@@ -85,7 +86,7 @@ export default function Header({ isDark, onToggleTheme, onResetUnit }) {
                   )}
                 </>
               ) : (
-                <span>👤 Đăng nhập</span>
+                <span>Đăng nhập</span>
               )}
             </button>
           {isAdmin && (

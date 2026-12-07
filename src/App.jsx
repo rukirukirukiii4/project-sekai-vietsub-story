@@ -12,6 +12,8 @@ import HomePage from "./pages/HomePage";
 import ReaderPage from "./pages/ReaderPage";
 import AdminPage from "./pages/AdminPage";
 import SideStoryPage from "./pages/SideStoryPage";
+import ProfilePage from "./pages/ProfilePage";
+import { SocialProvider } from "./contexts/SocialContext";
 
 export default function App() {
   const [theme, setTheme] = useLocalStorage("sekai_story_theme_v1", "light");
@@ -33,44 +35,48 @@ export default function App() {
   return (
     <AuthProvider>
       <DataProvider>
-        <BrowserRouter>
-          <BgmProvider>
-            <WelcomeSplash />
-            <div className="min-h-screen flex flex-col">
-              <Header
-                isDark={theme === "dark"}
-                onToggleTheme={handleToggleTheme}
-                onResetUnit={() => setSelectedUnit("all")}
-              />
+        <SocialProvider>
+          <BrowserRouter>
+            <BgmProvider>
+              <WelcomeSplash />
+              <div className="min-h-screen flex flex-col">
+                <Header
+                  isDark={theme === "dark"}
+                  onToggleTheme={handleToggleTheme}
+                  onResetUnit={() => setSelectedUnit("all")}
+                />
 
-              <main className="flex-1 w-full max-w-[1240px] mx-auto px-5 pt-6 pb-16">
-                <Routes>
-                  <Route
-                    path="/"
-                    element={
-                      <HomePage
-                        selectedUnit={selectedUnit}
-                        onUnitChange={setSelectedUnit}
-                      />
-                    }
-                  />
-                  <Route path="/event/:eventId" element={<ReaderPage />} />
-                  <Route
-                    path="/admin"
-                    element={
-                      <AdminRoute>
-                        <AdminPage />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route path="/side-stories" element={<SideStoryPage />} />
-                </Routes>
-              </main>
+                <main className="flex-1 w-full max-w-[1240px] mx-auto px-5 pt-6 pb-16">
+                  <Routes>
+                    <Route
+                      path="/"
+                      element={
+                        <HomePage
+                          selectedUnit={selectedUnit}
+                          onUnitChange={setSelectedUnit}
+                        />
+                      }
+                    />
+                    <Route path="/event/:eventId" element={<ReaderPage />} />
+                    <Route
+                      path="/admin"
+                      element={
+                        <AdminRoute>
+                          <AdminPage />
+                        </AdminRoute>
+                      }
+                    />
+                    <Route path="/side-stories" element={<SideStoryPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/profile/:userId" element={<ProfilePage />} />
+                  </Routes>
+                </main>
 
-              <Footer />
-            </div>
-          </BgmProvider>
-        </BrowserRouter>
+                <Footer />
+              </div>
+            </BgmProvider>
+          </BrowserRouter>
+        </SocialProvider>
       </DataProvider>
     </AuthProvider>
   );

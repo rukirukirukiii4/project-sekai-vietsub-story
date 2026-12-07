@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 // Tạo cặp nonce bảo mật theo chuẩn khuyến nghị của Supabase + Google
 async function generateNonce() {
@@ -19,6 +20,7 @@ export default function AuthModal({ isOpen, onClose }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const googleBtnRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!isOpen || currentUser) return;
@@ -162,7 +164,16 @@ export default function AuthModal({ isOpen, onClose }) {
                 </div>
               </div>
             </div>
-
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate("/profile");
+              }}
+              className="w-full py-2.5 rounded-xl text-sm font-extrabold bg-accent text-white hover:brightness-105 transition"
+            >
+              Mở Trang cá nhân
+            </button>
             <button
               type="button"
               disabled={submitting}

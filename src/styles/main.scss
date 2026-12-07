@@ -21,7 +21,8 @@
   }
 
   button,
-  [role="button"] {
+  [role="button"],
+  .select-none {
     user-select: none;
     caret-color: transparent;
   }

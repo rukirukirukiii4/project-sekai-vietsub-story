@@ -10,20 +10,31 @@ import { useLocalStorage } from "../hooks/useLocalStorage";
 
 const AuthContext = createContext(null);
 
-function formatSupabaseUser(user, role = "guest") {
+function formatSupabaseUser(user, profile = null) {
   if (!user) return null;
+  const googleAvatar =
+    user.user_metadata?.avatar_url || user.user_metadata?.picture || "";
+  const googleName =
+    user.user_metadata?.full_name ||
+    user.user_metadata?.name ||
+    user.user_metadata?.display_name ||
+    user.email?.split("@")[0] ||
+    "User";
+
   return {
     id: user.id,
     email: user.email,
-    role,
-    displayName:
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      user.user_metadata?.display_name ||
-      user.email?.split("@")[0] ||
-      "User",
-    avatarUrl:
-      user.user_metadata?.avatar_url || user.user_metadata?.picture || "",
+    role: profile?.role || "guest",
+    displayName: profile?.display_name || googleName,
+    avatarUrl: profile?.avatar_url || googleAvatar,
+    googleAvatarUrl: googleAvatar,
+    coverCharId: profile?.cover_char_id || "miku",
+    bio: profile?.bio || "",
+    titleBadge: profile?.title_badge || "",
+    favoriteUnit: profile?.favorite_unit || "",
+    oshiCharId: profile?.oshi_char_id || "",
+    gameId: profile?.game_id || "",
+    createdAt: profile?.created_at || user.created_at,
   };
 }
 
@@ -60,20 +71,22 @@ export function AuthProvider({ children }) {
     setCloudProgress(mapped);
   }, []);
 
-  const fetchUserRole = useCallback(async (userId) => {
-    if (!userId) return "guest";
+  const fetchUserProfile = useCallback(async (userId) => {
+    if (!userId) return null;
 
     const { data, error } = await supabase
       .from("profiles")
-      .select("role")
+      .select(
+        "role, display_name, avatar_url, cover_char_id, bio, title_badge, favorite_unit, oshi_char_id, game_id, created_at"
+      )
       .eq("id", userId)
       .maybeSingle();
 
     if (error) {
-      console.error("Lỗi tải quyền user:", error.message);
-      return "guest";
+      console.error("Lỗi tải profile user:", error.message);
+      return null;
     }
-    return data?.role || "guest";
+    return data;
   }, []);
 
   useEffect(() => {
@@ -88,13 +101,13 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      const [userRole] = await Promise.all([
-        fetchUserRole(session.user.id),
+      const [profileData] = await Promise.all([
+        fetchUserProfile(session.user.id),
         fetchUserProgress(session.user.id),
       ]);
 
       if (!mounted) return;
-      setCurrentUser(formatSupabaseUser(session.user, userRole));
+      setCurrentUser(formatSupabaseUser(session.user, profileData));
       setAuthLoading(false);
     };
 
@@ -112,9 +125,8 @@ export function AuthProvider({ children }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [fetchUserProgress, fetchUserRole]);
+  }, [fetchUserProgress, fetchUserProfile]);
 
-  // Đăng nhập bằng Google ID Token (không chuyển hướng qua supabase.co)
   const loginWithGoogleIdToken = async (token, nonce) => {
     const { error } = await supabase.auth.signInWithIdToken({
       provider: "google",
@@ -134,6 +146,66 @@ export function AuthProvider({ children }) {
     setCurrentUser(null);
     setCloudProgress({});
   };
+
+  // Cập nhật thông tin trang cá nhân lên Supabase
+  const updateProfile = useCallback(
+    async (updates) => {
+      if (!currentUser) {
+        return { ok: false, message: "Bạn chưa đăng nhập." };
+      }
+
+      const dbPayload = {};
+      if (updates.displayName !== undefined) {
+        dbPayload.display_name = updates.displayName.trim();
+      }
+      if (updates.avatarUrl !== undefined) {
+        dbPayload.avatar_url = updates.avatarUrl;
+      }
+      if (updates.coverCharId !== undefined) {
+        dbPayload.cover_char_id = updates.coverCharId;
+      }
+      if (updates.bio !== undefined) {
+        dbPayload.bio = updates.bio.trim();
+      }
+      if (updates.titleBadge !== undefined) {
+        dbPayload.title_badge = updates.titleBadge.trim();
+      }
+      if (updates.favoriteUnit !== undefined) {
+        dbPayload.favorite_unit = updates.favoriteUnit;
+      }
+      if (updates.oshiCharId !== undefined) {
+        dbPayload.oshi_char_id = updates.oshiCharId;
+      }
+      if (updates.gameId !== undefined) {
+        dbPayload.game_id = updates.gameId.trim();
+      }
+
+      const { error } = await supabase
+        .from("profiles")
+        .update(dbPayload)
+        .eq("id", currentUser.id);
+
+      if (error) {
+        return { ok: false, message: error.message };
+      }
+
+      setCurrentUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              ...updates,
+              displayName:
+                updates.displayName !== undefined
+                  ? updates.displayName.trim() || prev.displayName
+                  : prev.displayName,
+            }
+          : null
+      );
+
+      return { ok: true };
+    },
+    [currentUser]
+  );
 
   const markChapterWatched = useCallback(
     async (eventId, epIndex) => {
@@ -222,6 +294,7 @@ export function AuthProvider({ children }) {
         authLoading,
         loginWithGoogleIdToken,
         logout,
+        updateProfile,
         markChapterWatched,
         getEventProgress,
       }}

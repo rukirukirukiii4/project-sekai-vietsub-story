@@ -14,8 +14,8 @@ const STORY_TYPES = [
 
 const CREDIT_FIELDS = [
   { key: "trans", label: "Trans", placeholder: "Ruki" },
-  { key: "pr", label: "PR", placeholder: "Ruki" },
-  { key: "edit", label: "Edit", placeholder: "Ruki" },
+  { key: "pr", label: "PR", placeholder: "Hasa" },
+  { key: "edit", label: "Edit", placeholder: "Hatsume" },
   { key: "encode", label: "Encode", placeholder: "Ruki" },
   { key: "qc", label: "QC", placeholder: "Ruki" },
 ];
@@ -66,7 +66,8 @@ const createInitialForm = () => ({
 });
 
 export default function StoryBuilder() {
-  const { events, characters, saveEvent, deleteEvent } = useData();
+  const { events, characters, saveEvent, deleteEvent, broadcastNotification } =
+    useData();
 
   const [form, setForm] = useState(createInitialForm);
   const [editingId, setEditingId] = useState(null);
@@ -77,6 +78,13 @@ export default function StoryBuilder() {
   const [bgmPickerOpen, setBgmPickerOpen] = useState(false);
   const [bgmList, setBgmList] = useState([]);
   const [loadingBgmList, setLoadingBgmList] = useState(false);
+
+  // State cho Thông báo ra mắt / cập nhật tập mới
+  const [sendNotif, setSendNotif] = useState(false);
+  const [notifMode, setNotifMode] = useState("new_event"); // "new_event" | "new_chapter" | "custom"
+  const [notifChapterLabel, setNotifChapterLabel] = useState("1");
+  const [customNotifTitle, setCustomNotifTitle] = useState("Thông báo Story mới");
+  const [customNotifMsg, setCustomNotifMsg] = useState("");
 
   const savedStaffNames = useMemo(() => {
     const set = new Set();
@@ -101,6 +109,37 @@ export default function StoryBuilder() {
     if (!cleanId || editingId === cleanId) return false;
     return events.some((ev) => ev.id === cleanId);
   }, [form.id, editingId, events]);
+
+  // Nội dung thông báo tự động theo 2 mẫu chuẩn của bạn
+  const computedNotif = useMemo(() => {
+    const storyName = form.title.trim() || "<Tên Event>";
+    if (notifMode === "new_event") {
+      return {
+        type: "new_story",
+        title: "Story mới đã ra mắt!",
+        message: `Event ${storyName} đã ra mắt!`,
+      };
+    }
+    if (notifMode === "new_chapter") {
+      const chapText = notifChapterLabel.trim() || "<...>";
+      return {
+        type: "new_chapter",
+        title: "Cập nhật tập mới!",
+        message: `Đã cập nhật tập ${chapText} - ${storyName}`,
+      };
+    }
+    return {
+      type: "new_story",
+      title: customNotifTitle.trim() || "Thông báo Story mới",
+      message: customNotifMsg.trim(),
+    };
+  }, [
+    notifMode,
+    form.title,
+    notifChapterLabel,
+    customNotifTitle,
+    customNotifMsg,
+  ]);
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -178,6 +217,13 @@ export default function StoryBuilder() {
     setEditingId(ev.id);
     setStatusMsg({ type: "", text: "" });
     setBgmPickerOpen(false);
+
+    // Chuyển sẵn mẫu thông báo sang cập nhật tập mới (nhưng chưa tick gửi để tránh spam)
+    setSendNotif(false);
+    setNotifMode("new_chapter");
+    const lastEp = ev.chapters?.[ev.chapters.length - 1]?.ep;
+    setNotifChapterLabel(lastEp !== undefined ? String(lastEp) : "1");
+
     setForm({
       id: ev.id,
       number: ev.number || "",
@@ -243,6 +289,7 @@ export default function StoryBuilder() {
         ? 1
         : prev.chapters.length + 1;
 
+      setNotifChapterLabel(String(nextEp));
       return {
         ...prev,
         chapters: [...prev.chapters, createEmptyChapter(nextEp)],
@@ -340,6 +387,10 @@ export default function StoryBuilder() {
     setEditingId(null);
     setStatusMsg({ type: "", text: "" });
     setBgmPickerOpen(false);
+    setSendNotif(false);
+    setNotifMode("new_event");
+    setNotifChapterLabel("1");
+    setCustomNotifMsg("");
     setForm(createInitialForm());
   };
 
@@ -378,6 +429,14 @@ export default function StoryBuilder() {
       setStatusMsg({
         type: "error",
         text: "Có Thẻ (Card) chưa nhập tên nhân vật hoặc tên thẻ!",
+      });
+      return;
+    }
+
+    if (sendNotif && !computedNotif.message) {
+      setStatusMsg({
+        type: "error",
+        text: "Vui lòng nhập nội dung thông báo trước khi gửi!",
       });
       return;
     }
@@ -428,18 +487,36 @@ export default function StoryBuilder() {
 
     setSaving(true);
     const res = await saveEvent(payload);
-    setSaving(false);
 
     if (!res.ok) {
+      setSaving(false);
       setStatusMsg({ type: "error", text: "Lỗi lưu Supabase: " + res.message });
       return;
     }
 
+    let notifInfoText = "";
+    if (sendNotif) {
+      const notifRes = await broadcastNotification({
+        type: computedNotif.type,
+        title: computedNotif.title,
+        message: computedNotif.message,
+        link: `/event/${cleanId}`,
+      });
+      if (!notifRes.ok) {
+        notifInfoText = ` (Nhưng lỗi gửi thông báo: ${notifRes.message})`;
+      } else {
+        notifInfoText = ` • 📢 Đã gửi thông báo tới ${notifRes.count} thành viên!`;
+      }
+      setSendNotif(false);
+    }
+
+    setSaving(false);
+
     setStatusMsg({
       type: "success",
       text: editingId
-        ? `✓ Đã cập nhật "${cleanTitle}" lên website!`
-        : `✓ Đã đăng mới "${cleanTitle}" lên website thành công!`,
+        ? `✓ Đã cập nhật "${cleanTitle}" lên website!${notifInfoText}`
+        : `✓ Đã đăng mới "${cleanTitle}" lên website thành công!${notifInfoText}`,
     });
 
     if (!editingId) {
@@ -612,7 +689,7 @@ export default function StoryBuilder() {
             </div>
           </div>
 
-          {/* Link ảnh với Dropdown chọn từ Cloudinary (1 hàng 4 ảnh) */}
+          {/* Link ảnh với Dropdown chọn từ Cloudinary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
             <CloudinaryImageField
               label="Link Banner (5:2)"
@@ -640,7 +717,7 @@ export default function StoryBuilder() {
             />
           </div>
 
-          {/* Nhạc nền BGM của Event */}
+          {/* Nhạc nền BGM */}
           <div className="p-3.5 rounded-xl bg-surface-alt border border-border space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
@@ -772,7 +849,7 @@ export default function StoryBuilder() {
           </div>
         </section>
 
-        {/* 2. CHAPTERS + CREDITS TỪNG TẬP (Tối thiểu 1) */}
+        {/* 2. CHAPTERS + CREDITS TỪNG TẬP */}
         <section className="bg-surface border-[1.5px] border-border rounded-2xl p-4 md:p-5 sekai-shadow space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap border-b border-border pb-3">
             <div>
@@ -899,7 +976,7 @@ export default function StoryBuilder() {
           </div>
         </section>
 
-        {/* 3. CARDS (Tối thiểu 1) - có Dropdown chọn ảnh từ web_sekai/cards */}
+        {/* 3. CARDS */}
         <section className="bg-surface border-[1.5px] border-border rounded-2xl p-4 md:p-5 sekai-shadow space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap border-b border-border pb-3">
             <div>
@@ -1016,6 +1093,112 @@ export default function StoryBuilder() {
           </div>
         </section>
 
+        {/* 4. TÙY CHỌN GỬI THÔNG BÁO CHO TOÀN BỘ THÀNH VIÊN */}
+        <section className="bg-surface border-[1.5px] border-border rounded-2xl p-4 md:p-5 sekai-shadow space-y-3">
+          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={sendNotif}
+              onChange={(e) => setSendNotif(e.target.checked)}
+              className="w-4 h-4 accent-[var(--accent)] rounded"
+            />
+            <span className="text-sm font-extrabold">
+              📢 Gửi thông báo ra mắt / tập mới tới tất cả thành viên khi lưu
+            </span>
+          </label>
+
+          {sendNotif && (
+            <div className="p-3.5 rounded-xl bg-surface-alt border border-border space-y-3">
+              {/* Chọn 1 trong 2 mẫu thông báo hoặc tự nhập */}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNotifMode("new_event")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${
+                    notifMode === "new_event"
+                      ? "bg-accent text-white border-accent"
+                      : "bg-surface border-border hover:border-accent"
+                  }`}
+                >
+                  ✨ Ra mắt Event mới
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotifMode("new_chapter")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${
+                    notifMode === "new_chapter"
+                      ? "bg-accent text-white border-accent"
+                      : "bg-surface border-border hover:border-accent"
+                  }`}
+                >
+                  🎬 Cập nhật tập mới
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotifMode("custom")}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${
+                    notifMode === "custom"
+                      ? "bg-accent text-white border-accent"
+                      : "bg-surface border-border hover:border-accent"
+                  }`}
+                >
+                  ✏️ Tự soạn nội dung
+                </button>
+              </div>
+
+              {notifMode === "new_chapter" && (
+                <div className="max-w-xs">
+                  <label className="block text-[11px] font-bold text-muted mb-1">
+                    Số tập / Tên tập cập nhật (ví dụ: 5 hoặc 5 - 8)
+                  </label>
+                  <input
+                    type="text"
+                    value={notifChapterLabel}
+                    onChange={(e) => setNotifChapterLabel(e.target.value)}
+                    placeholder="Ví dụ: 5"
+                    className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
+                  />
+                </div>
+              )}
+
+              {notifMode === "custom" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-muted mb-1">
+                      Tiêu đề thông báo
+                    </label>
+                    <input
+                      type="text"
+                      value={customNotifTitle}
+                      onChange={(e) => setCustomNotifTitle(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-muted mb-1">
+                      Nội dung thông báo
+                    </label>
+                    <input
+                      type="text"
+                      value={customNotifMsg}
+                      onChange={(e) => setCustomNotifMsg(e.target.value)}
+                      placeholder="Nhập nội dung..."
+                      className="w-full px-3 py-2 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Xem trước thông báo sẽ hiện ở chuông */}
+              <div className="p-2.5 rounded-lg bg-surface border border-dashed border-accent/50 text-xs">
+                <span className="font-bold text-muted">Xem trước: </span>
+                <strong className="text-accent">{computedNotif.title}</strong> —{" "}
+                <span className="font-semibold">{computedNotif.message}</span>
+              </div>
+            </div>
+          )}
+        </section>
+
         {/* NÚT HOÀN TẤT LƯU THẲNG LÊN SUPABASE */}
         <div className="bg-surface border-[1.5px] border-border rounded-2xl p-4 md:p-5 sekai-shadow flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex-1">
@@ -1051,7 +1234,7 @@ export default function StoryBuilder() {
         </div>
       </form>
 
-      {/* DANH SÁCH STORY ĐANG CÓ ĐỂ SỬA / XÓA NHANH */}
+      {/* DANH SÁCH STORY ĐANG CÓ */}
       <section className="bg-surface border-[1.5px] border-border rounded-2xl p-4 md:p-5 sekai-shadow space-y-3">
         <h3 className="text-sm font-extrabold">
           📚 Danh sách Story hiện có ({events.length}) — Bấm để Sửa / Xóa

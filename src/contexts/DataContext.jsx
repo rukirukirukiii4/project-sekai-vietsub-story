@@ -269,6 +269,27 @@ export function DataProvider({ children }) {
     return { ok: true };
   };
 
+  // Gửi thông báo Story mới / Tập mới tới toàn bộ thành viên (chỉ Admin)
+  const broadcastNotification = async ({
+    type = "new_story",
+    title,
+    message,
+    link = "/",
+  }) => {
+    const { data, error } = await supabase.rpc(
+      "broadcast_story_notification",
+      {
+        p_type: type,
+        p_title: title,
+        p_message: message,
+        p_link: link,
+      }
+    );
+
+    if (error) return { ok: false, message: error.message };
+    return { ok: true, count: data };
+  };
+
   // Đồng bộ 1 lần toàn bộ events.json & characters.json hiện tại lên Supabase
   const migrateJsonToSupabase = async () => {
     const eventRows = fallbackEvents.map((ev, idx) => mapUiEventToDb(ev, idx));
@@ -348,6 +369,7 @@ export function DataProvider({ children }) {
         saveSideStory,
         deleteSideStory,
         saveCharacterVoice,
+        broadcastNotification,
         migrateJsonToSupabase,
       }}
     >
