@@ -52,7 +52,6 @@ export default function FriendsSection() {
       <div className="flex items-center justify-between gap-3 flex-wrap border-b border-border pb-3">
         <div>
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-accent flex items-center gap-2">
-            <span>🤝</span>
             <span>Bạn bè & Kết bạn ({friends.length})</span>
           </h2>
           <p className="text-xs text-muted mt-0.5">

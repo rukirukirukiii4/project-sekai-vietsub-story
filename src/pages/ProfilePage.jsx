@@ -381,7 +381,7 @@ export default function ProfilePage() {
               onClick={() => setCoverModalOpen(true)}
               className="absolute top-3.5 right-3.5 z-20 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-sm border border-white/25 transition shadow-md"
             >
-              🎨 Đổi ảnh bìa
+              Đổi ảnh bìa
             </button>
           )}
         </div>
@@ -574,7 +574,6 @@ export default function ProfilePage() {
       >
         <section className="rounded-2xl bg-surface border-[1.5px] border-border p-5 sekai-shadow space-y-4">
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-accent flex items-center gap-2">
-            <span>🪪</span>
             <span>Thông tin cá nhân</span>
           </h2>
 
@@ -667,7 +666,6 @@ export default function ProfilePage() {
             <div className="rounded-2xl bg-surface border-[1.5px] border-border p-5 sekai-shadow space-y-4">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h2 className="text-sm font-extrabold uppercase tracking-wider text-accent flex items-center gap-2">
-                  <span>📊</span>
                   <span>Thống kê đọc Story</span>
                 </h2>
                 <span className="text-xs font-black text-accent">
@@ -745,7 +743,7 @@ export default function ProfilePage() {
 
             <div className="rounded-2xl bg-surface border-[1.5px] border-border p-5 sekai-shadow space-y-3">
               <h3 className="text-sm font-extrabold">
-                📖 Story đã xem gần đây
+                Story đã xem gần đây
               </h3>
               {readingStats.activeStories.length === 0 ? (
                 <p className="text-xs text-muted py-4 text-center">
