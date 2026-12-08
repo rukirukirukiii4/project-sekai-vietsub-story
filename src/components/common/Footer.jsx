@@ -1,14 +1,21 @@
 import { Link } from "react-router-dom";
 import siteConfig from "../../data/siteConfig.json";
-// import eventsData from "../../data/events.json";
 import { useData } from "../../contexts/DataContext";
 
+const UNIT_BAR_COLORS = [
+  "#4455dd", // Leo/need
+  "#68c72e", // MORE MORE JUMP!
+  "#ee1166", // Vivid BAD SQUAD
+  "#ff9900", // Wonderlands×Showtime
+  "#884499", // 25-ji, Nightcord de.
+  "#33ccbb", // Virtual Singer
+];
 
 export default function Footer() {
-  const { events: eventsData } = useData();
+  const { events, characters } = useData();
   const currentYear = new Date().getFullYear();
 
-  const totalChapters = eventsData.reduce(
+  const totalChapters = events.reduce(
     (sum, ev) => sum + (ev.chapters?.length || 0),
     0
   );
@@ -20,7 +27,7 @@ export default function Footer() {
   return (
     <footer className="mt-auto bg-surface border-t-[3px] border-accent transition-colors duration-200">
       <div className="max-w-[1240px] mx-auto px-5 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
           {/* Cột 1: Thông tin thương hiệu & Disclaimer */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
@@ -40,8 +47,8 @@ export default function Footer() {
             </div>
 
             <p className="text-xs text-muted leading-relaxed">
-              {siteConfig.subtitle}. Dự án phi lợi nhuận thực hiện bởi Project Sekai Vietsub dành
-              cho cộng đồng Project Sekai Việt Nam.
+              {siteConfig.subtitle}. Dự án phi lợi nhuận thực hiện bởi Project
+              Sekai Vietsub dành cho cộng đồng Project Sekai Việt Nam.
             </p>
 
             <p className="text-[11px] text-muted/80 leading-relaxed">
@@ -53,37 +60,48 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Cột 2: Thống kê & Điều hướng nhanh */}
-          <div className="space-y-3">
+          {/* Cột 2: Điều hướng nhanh & Thống kê tối giản */}
+          <div className="space-y-3.5">
             <h3 className="text-sm font-extrabold uppercase tracking-wider text-accent">
-              Kho lưu trữ
+              Khám phá
             </h3>
 
-            <div className="flex flex-wrap gap-2">
-              <span className="px-3 py-1.5 rounded-lg bg-surface-alt border border-border text-xs font-bold">
-                📚 {eventsData.length} bộ Story
-              </span>
-              <span className="px-3 py-1.5 rounded-lg bg-surface-alt border border-border text-xs font-bold">
-                🎬 {totalChapters} tập Vietsub
-              </span>
-            </div>
-
-            <ul className="space-y-1.5 text-xs font-semibold text-muted pt-1">
+            <ul className="flex flex-col gap-2 text-xs font-semibold text-muted">
               <li>
                 <Link to="/" className="hover:text-accent transition">
-                  → Danh sách Event & Main Story
+                  Event & Main Story
                 </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={scrollToTop}
+                <Link
+                  to="/side-stories"
                   className="hover:text-accent transition"
                 >
-                  ↑ Quay lên đầu trang
-                </button>
+                  Side Story & Nhân vật
+                </Link>
+              </li>
+              <li>
+                <Link to="/profile" className="hover:text-accent transition">
+                  Trang cá nhân
+                </Link>
               </li>
             </ul>
+
+            <div className="pt-1 space-y-2 max-w-[280px]">
+              <div className="flex gap-1 h-1 rounded-full overflow-hidden">
+                {UNIT_BAR_COLORS.map((color) => (
+                  <span
+                    key={color}
+                    className="flex-1 rounded-full opacity-85"
+                    style={{ backgroundColor: color }}
+                  />
+                ))}
+              </div>
+              <p className="text-[11px] font-semibold text-muted">
+                {events.length} bộ Story • {totalChapters} tập Vietsub •{" "}
+                {characters.length} nhân vật
+              </p>
+            </div>
           </div>
 
           {/* Cột 3: Kết nối & Kênh Vietsub */}
@@ -137,7 +155,7 @@ export default function Footer() {
             © {currentYear} <strong>{siteConfig.siteTitle}</strong>. All rights
             reserved.
           </span>
-          <span>Made with ♥ for Project Sekai VN Community</span>
+          <span>Made for Project Sekai VN Community</span>
         </div>
       </div>
     </footer>

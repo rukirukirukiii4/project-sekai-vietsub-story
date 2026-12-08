@@ -79,20 +79,23 @@ export default async function handler(req, res) {
     const parsedUrl = new URL(req.url, "http://localhost");
 
     // GET: Lấy danh sách ảnh hoặc nhạc BGM trong folder
+    // GET: Lấy danh sách ảnh hoặc nhạc BGM trong folder (từng đợt 20 file)
     if (req.method === "GET") {
       const folder = parsedUrl.searchParams.get("folder") || "web_sekai/banner_images";
       const nextCursor = parsedUrl.searchParams.get("next_cursor") || "";
+      const rawLimit = Number(parsedUrl.searchParams.get("limit")) || 20;
+      const limit = Math.min(100, Math.max(1, rawLimit));
 
       if (!folder.startsWith("web_sekai/")) {
         return sendJson(res, 400, { error: "Thư mục không hợp lệ." });
       }
 
-      const isBgmFolder = 
+      const isBgmFolder =
         folder === "web_sekai/bgm" || folder.startsWith("web_sekai/bgm/");
 
       let apiUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/by_asset_folder?asset_folder=${encodeURIComponent(
         folder
-      )}&max_results=100`;
+      )}&max_results=${limit}&direction=desc`;
       if (nextCursor) {
         apiUrl += `&next_cursor=${encodeURIComponent(nextCursor)}`;
       }
@@ -106,7 +109,7 @@ export default async function handler(req, res) {
         const resType = isBgmFolder ? "video" : "image";
         let fallbackUrl = `https://api.cloudinary.com/v1_1/${cloudName}/resources/${resType}/upload?prefix=${encodeURIComponent(
           folder + "/"
-        )}&max_results=100`;
+        )}&max_results=${limit}`;
         if (nextCursor) {
           fallbackUrl += `&next_cursor=${encodeURIComponent(nextCursor)}`;
         }

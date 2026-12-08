@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { supabase } from "../../lib/supabase";
-import { resolveImageUrl } from "../../utils/helpers";
-
-// Cache danh sách ảnh theo từng thư mục để mở nhiều thẻ liên tiếp không bị gọi API lại
-const folderCache = {};
+import {
+  getCachedFolder,
+  fetchCloudinaryFolder,
+  uploadToCloudinary,
+} from "../../lib/cloudinary";
+import { resolveImageUrl, resolveThumbUrl } from "../../utils/helpers";
 
 export default function CloudinaryImageField({
   label,
@@ -11,13 +12,15 @@ export default function CloudinaryImageField({
   onChange,
   folder = "web_sekai/cards",
   placeholder = "Dán link hoặc bấm Chọn ảnh...",
-  dropdownAlign = "left", // "left" | "right"
+  dropdownAlign = "left",
   previewHeightClass = "h-20",
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [items, setItems] = useState(() => folderCache[folder]?.items || []);
+  const [items, setItems] = useState(
+    () => getCachedFolder(folder)?.items || []
+  );
   const [nextCursor, setNextCursor] = useState(
-    () => folderCache[folder]?.nextCursor || null
+    () => getCachedFolder(folder)?.nextCursor || null
   );
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -25,8 +28,9 @@ export default function CloudinaryImageField({
   const [search, setSearch] = useState("");
 
   const containerRef = useRef(null);
+  const scrollBoxRef = useRef(null);
+  const dropdownMoreRef = useRef(null);
 
-  // Đóng dropdown khi click ra ngoài
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e) => {
@@ -37,45 +41,32 @@ export default function CloudinaryImageField({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
+  
+  useEffect(() => {
+    if (!isOpen || !nextCursor || search.trim()) return;
+    const target = dropdownMoreRef.current;
+    const root = scrollBoxRef.current;
+    if (!target || !root) return;
 
-  const loadFolderImages = async ({ force = false, cursor = "" } = {}) => {
-    if (!force && !cursor && folderCache[folder]) {
-      setItems(folderCache[folder].items);
-      setNextCursor(folderCache[folder].nextCursor);
-      return;
-    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !loading) {
+          loadImages({ cursor: nextCursor });
+        }
+      },
+      { root, rootMargin: "120px" }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isOpen, nextCursor, search, loading]);
 
+  const loadImages = async ({ force = false, cursor = "" } = {}) => {
     setLoading(true);
     setError("");
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const token = session?.access_token || "";
-
-      let url = `/api/cloudinary-assets?folder=${encodeURIComponent(folder)}`;
-      if (cursor) url += `&next_cursor=${encodeURIComponent(cursor)}`;
-
-      const res = await fetch(url, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Không tải được ảnh từ Cloudinary.");
-      }
-
-      const incoming = data.resources || [];
-      const updatedItems = cursor
-        ? [...(folderCache[folder]?.items || []), ...incoming]
-        : incoming;
-      const updatedCursor = data.next_cursor || null;
-
-      folderCache[folder] = {
-        items: updatedItems,
-        nextCursor: updatedCursor,
-      };
-      setItems(updatedItems);
-      setNextCursor(updatedCursor);
+      const data = await fetchCloudinaryFolder(folder, { force, cursor });
+      setItems(data.items);
+      setNextCursor(data.nextCursor);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -88,62 +79,29 @@ export default function CloudinaryImageField({
     setIsOpen(nextOpen);
     if (nextOpen) {
       setSearch("");
-      loadFolderImages();
+      loadImages();
     }
   };
 
-  // Upload nhanh 1 ảnh thẳng vào thư mục tương ứng ngay từ dropdown
   const handleQuickUpload = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
 
-    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-    const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
-    if (!cloudName || !uploadPreset) {
-      setError("Thiếu cấu hình Cloudinary trong .env!");
-      return;
-    }
-
     setUploading(true);
     setError("");
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("upload_preset", uploadPreset);
-      fd.append("asset_folder", folder);
-
-      const res = await fetch(
-        `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
-        { method: "POST", body: fd }
-      );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || "Upload thất bại.");
-
-      const newItem = {
-        asset_id: data.asset_id,
-        public_id: data.public_id,
-        display_name: data.display_name || data.original_filename || file.name,
-        format: data.format,
-        width: data.width,
-        height: data.height,
-        bytes: data.bytes,
-        secure_url: data.secure_url,
-        created_at: data.created_at,
-      };
-
-      const prevItems = folderCache[folder]?.items || items;
-      const updatedItems = [newItem, ...prevItems];
-      folderCache[folder] = {
-        items: updatedItems,
-        nextCursor: folderCache[folder]?.nextCursor || nextCursor,
-      };
-      setItems(updatedItems);
-
-      onChange(data.secure_url);
+      const uploaded = await uploadToCloudinary(file, folder);
+      const cached = getCachedFolder(folder);
+      if (cached) {
+        setItems(cached.items);
+      } else {
+        setItems((prev) => [uploaded, ...prev]);
+      }
+      onChange(uploaded.secure_url);
       setIsOpen(false);
     } catch (err) {
-      setError("Lỗi upload: " + err.message);
+      setError(err.message);
     } finally {
       setUploading(false);
     }
@@ -167,7 +125,6 @@ export default function CloudinaryImageField({
         </label>
       )}
 
-      {/* Ô nhập link + Nút mở Dropdown chọn ảnh */}
       <div className="flex items-stretch gap-1.5">
         <input
           type="text"
@@ -180,27 +137,24 @@ export default function CloudinaryImageField({
         <button
           type="button"
           onClick={handleToggleDropdown}
-          className={`shrink-0 px-2.5 py-2 rounded-lg text-xs font-extrabold border transition flex items-center gap-1 ${
+          className={`shrink-0 px-3 py-2 rounded-lg text-xs font-extrabold border transition flex items-center gap-1.5 ${
             isOpen
               ? "bg-accent text-white border-accent"
               : "bg-surface border-border hover:border-accent hover:text-accent"
           }`}
           title={`Chọn ảnh từ thư mục ${folder}`}
         >
-          <span>🖼️</span>
-          <span className="hidden sm:inline">Chọn</span>
+          <span>Chọn ảnh</span>
           <span className="text-[10px]">{isOpen ? "▲" : "▼"}</span>
         </button>
       </div>
 
-      {/* Dropdown Lưới 1 hàng 4 ảnh */}
       {isOpen && (
         <div
           className={`absolute top-full mt-1.5 z-50 w-[min(92vw,600px)] rounded-2xl bg-surface border-[1.5px] border-border shadow-2xl overflow-hidden ${
             dropdownAlign === "right" ? "right-0" : "left-0"
           }`}
         >
-          {/* Thanh công cụ trong Dropdown */}
           <div className="p-2.5 border-b border-border bg-surface-alt flex items-center justify-between gap-2 flex-wrap">
             <input
               type="text"
@@ -213,10 +167,9 @@ export default function CloudinaryImageField({
 
             <div className="flex items-center gap-1.5">
               <label
-                className={`px-2.5 py-1.5 rounded-full text-[11px] font-extrabold bg-accent text-white cursor-pointer hover:brightness-105 transition ${
+                className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-accent text-white cursor-pointer hover:brightness-105 transition ${
                   uploading ? "opacity-60 pointer-events-none" : ""
                 }`}
-                title={`Upload ảnh mới vào ${folder}`}
               >
                 <input
                   type="file"
@@ -225,17 +178,16 @@ export default function CloudinaryImageField({
                   disabled={uploading}
                   onChange={handleQuickUpload}
                 />
-                {uploading ? "⏳ Up..." : "📤 Upload"}
+                {uploading ? "Đang tải..." : "+ Upload"}
               </label>
 
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => loadFolderImages({ force: true })}
+                onClick={() => loadImages({ force: true })}
                 className="px-2.5 py-1.5 rounded-full text-[11px] font-bold border border-border bg-surface hover:border-accent disabled:opacity-50 transition"
-                title="Tải lại danh sách từ Cloudinary"
               >
-                {loading ? "⏳" : "🔄"}
+                {loading ? "Đang tải..." : "Tải lại"}
               </button>
 
               <button
@@ -248,15 +200,14 @@ export default function CloudinaryImageField({
             </div>
           </div>
 
-          {/* Danh sách ảnh dạng lưới 4 cột */}
-          <div className="p-2.5 max-h-[320px] overflow-y-auto unit-scrollbar">
+          <div className="p-2.5 max-h-[320px] overflow-y-auto unit-scrollbar" ref={scrollBoxRef}>
             {error ? (
               <div className="text-center py-6 text-xs font-semibold text-rose-500 bg-rose-500/10 rounded-xl px-3">
                 {error}
               </div>
             ) : loading && items.length === 0 ? (
               <div className="text-center py-10 text-xs font-semibold text-muted">
-                ⏳ Đang tải ảnh từ {folder}...
+                Đang tải ảnh từ {folder}...
               </div>
             ) : filteredItems.length === 0 ? (
               <div className="text-center py-8 text-xs text-muted">
@@ -284,7 +235,7 @@ export default function CloudinaryImageField({
                       >
                         <div className="w-full aspect-[16/10] rounded-lg overflow-hidden bg-slate-900/10 dark:bg-slate-900 flex items-center justify-center p-0.5">
                           <img
-                            src={resolveImageUrl(item.secure_url)}
+                            src={resolveThumbUrl(item.secure_url, 320)}
                             alt={item.display_name}
                             loading="lazy"
                             className="w-full h-full object-contain group-hover:scale-105 transition-transform"
@@ -299,11 +250,11 @@ export default function CloudinaryImageField({
                 </div>
 
                 {nextCursor && (
-                  <div className="mt-3 text-center">
+                  <div className="mt-3 text-center" ref={dropdownMoreRef}>
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => loadFolderImages({ cursor: nextCursor })}
+                      onClick={() => loadImages({ cursor: nextCursor })}
                       className="px-4 py-1.5 rounded-full text-[11px] font-bold border border-border bg-surface-alt hover:border-accent transition"
                     >
                       {loading ? "Đang tải..." : "Tải thêm ảnh"}
@@ -316,7 +267,6 @@ export default function CloudinaryImageField({
         </div>
       )}
 
-      {/* Ảnh xem trước bên dưới ô input */}
       {value && (
         <div className="inline-flex rounded-lg border border-border bg-slate-900/10 dark:bg-slate-900 overflow-hidden p-1">
           <img

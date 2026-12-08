@@ -9,9 +9,9 @@ import {
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthContext";
 
-const SocialContext = createContext(null);
+const NotificationContext = createContext(null);
 
-export function SocialProvider({ children }) {
+export function NotificationProvider({ children }) {
   const { currentUser } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
@@ -41,10 +41,8 @@ export function SocialProvider({ children }) {
     }
   }, [currentUser?.id]);
 
-  // Lắng nghe Realtime khi Admin đăng Story / Tập mới
   useEffect(() => {
     fetchNotifications();
-
     if (!currentUser?.id) return;
 
     const channel = supabase
@@ -99,7 +97,7 @@ export function SocialProvider({ children }) {
   };
 
   return (
-    <SocialContext.Provider
+    <NotificationContext.Provider
       value={{
         notifications,
         unreadCount,
@@ -111,12 +109,16 @@ export function SocialProvider({ children }) {
       }}
     >
       {children}
-    </SocialContext.Provider>
+    </NotificationContext.Provider>
   );
 }
 
-export function useSocial() {
-  const ctx = useContext(SocialContext);
-  if (!ctx) throw new Error("useSocial phải được dùng bên trong SocialProvider");
+export function useNotifications() {
+  const ctx = useContext(NotificationContext);
+  if (!ctx) {
+    throw new Error(
+      "useNotifications phải được dùng bên trong NotificationProvider"
+    );
+  }
   return ctx;
 }

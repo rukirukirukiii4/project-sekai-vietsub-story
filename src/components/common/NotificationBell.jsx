@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSocial } from "../../contexts/SocialContext";
+import { useNotifications } from "../../contexts/NotificationContext";
 
 function formatShortTime(iso) {
   if (!iso) return "";
@@ -19,7 +19,7 @@ export default function NotificationBell() {
     markNotificationRead,
     markAllNotificationsRead,
     deleteNotification,
-  } = useSocial();
+  } = useNotifications();
 
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);

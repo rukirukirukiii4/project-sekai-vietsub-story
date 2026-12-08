@@ -53,3 +53,29 @@ export function resolveAudioUrl(path) {
   if (/^https?:\/\//i.test(clean)) return clean;
   return clean.startsWith("/") ? clean : `/${clean}`;
 }
+
+export function resolveThumbUrl(path, width = 420) {
+  if (!path) return "";
+  const clean = String(path).trim();
+
+  if (/^https?:\/\//i.test(clean)) {
+    if (
+      clean.includes("res.cloudinary.com") &&
+      clean.includes("/image/upload/")
+    ) {
+      if (clean.includes("/image/upload/f_auto")) {
+        return clean.replace(
+          "/image/upload/f_auto,q_auto/",
+          `/image/upload/f_auto,q_auto,w_${width},c_limit/`
+        );
+      }
+      return clean.replace(
+        "/image/upload/",
+        `/image/upload/f_auto,q_auto,w_${width},c_limit/`
+      );
+    }
+    return clean;
+  }
+
+  return clean.startsWith("/") ? clean : `/${clean}`;
+}
