@@ -1,44 +1,32 @@
 # ★ SEKAI STORY - Kho Lưu Trữ Event Story & Side Story Vietsub
 
-Website tổng hợp và trình chiếu các câu chuyện (**Main Story**, **Event Story**, **Side Story**) của **Project Sekai: Colorful Stage!** bản Vietsub, được xây dựng bằng **ReactJS + Tailwind CSS + SCSS**, đồng bộ dữ liệu thời gian thực qua **Supabase (PostgreSQL)** và lưu trữ đa phương tiện trên **Cloudinary**.
+Website tổng hợp và trình chiếu các câu chuyện (**Main Story**, **Event Story**, **Side Story**) của **Project Sekai: Colorful Stage!** bản Vietsub, xây dựng bằng **ReactJS + Vite + Tailwind CSS + SCSS**, lưu trữ dữ liệu trên **Supabase (PostgreSQL)** và đa phương tiện (ảnh + âm thanh) qua **Cloudinary Signed Upload**.
 
 ---
 
 ## ✨ Tính năng chính
 
 ### 1. Trang chủ chọn truyện (`/`)
-- **Giao diện Stage 2 cột:** Cột trái hiển thị danh sách Banner tỉ lệ `5:2` kèm ruy-băng phân loại (`Main Story`, `Key Story`, `Mixed Event`, `Event Story`, `Tổng hợp`), thanh tiến độ và huy hiệu trạng thái (`!` / `✓`); Cột phải trưng bày ảnh nền `16:9`, Logo Event, thông số tập/thẻ/tiến độ, nút xem nhanh tóm tắt (`i`) và nút **Đọc ngay ›**.
-- **Tìm kiếm & Bộ lọc:** Tìm kiếm theo tên tiếng Việt / tiếng Nhật / số Event; ngăn kéo lọc theo nhóm nhạc (**Unit Drawer**); lọc theo loại truyện (`Key Story`, `Main Story`, `Event Story`, `Mixed Event`, `Chưa đọc xong`); sort options và thanh HUD thống kê `%` hoàn thành tổng.
-- **Nhạc nền BGM theo Event:**
-  - Tự động phát lặp lại (`loop`) file `.ogg` / `.mp3` của từng Event với hiệu ứng **Fade-in / Fade-out**, nút bật/tắt & thanh chỉnh âm lượng, tự động tắt nhạc ngay khi chuyển sang trang đọc Video.
+- **Bố cục 2 cột chuẩn Game:** Cột trái hiển thị danh sách Banner tỉ lệ `5:2` kèm ruy-băng phân loại (`Main Story`, `Key Story`, `Mixed Event`, `Event Story`, `Tổng hợp`), thanh tiến độ và huy hiệu (`!` / `✓`); Cột phải trưng bày ảnh nền `16:9`, Logo Event, nút xem nhanh tóm tắt (`i`) và nút **Đọc ngay ›**.
+- **Sắp xếp thông minh:** Tự động giữ 6 bộ **Main Story** ở trên cùng theo thứ tự nhóm (`Leo/need → MMJ → VBS → WxS → N25 → VS`), các Event phía dưới tự động xếp theo số `id` tăng dần (`1 → 2 → ... → 10 → 11`).
+- **Tìm kiếm & Bộ lọc:** Tìm theo tên tiếng Việt / tiếng Nhật / số Event; ngăn kéo lọc nhóm nhạc (**Unit Drawer**); lọc loại truyện; đảo thứ tự phát hành / mới nhất và thống kê `%` hoàn thành tổng.
+- **Màn hình chào & Nhạc nền BGM:** Welcome Splash mở khóa âm thanh đầu phiên, phát lặp lại file `.ogg` / `.mp3` của từng Event với hiệu ứng **Fade-in / Fade-out**, tự tắt nhạc khi chuyển sang trang đọc Video.
 
 ### 2. Trang xem Story (`/event/:eventId`)
-- **Trình phát YouTube tích hợp:** Xem video Vietsub trực tiếp, hỗ trợ mở trên YouTube và nút chuyển nhanh **◀ Tập trước / Tập sau ▶**.
-- **Theo dõi tiến độ tự động:** Tự động đánh dấu tập đã xem, hiển thị thanh tiến độ `%`.
-- **Thẻ Event & Credits:** Xem danh sách thẻ nhân vật kèm Event (chuyển đổi ảnh **Chưa thức tỉnh / Đã thức tỉnh**, xem Side Story của thẻ) và hiển thị **Credits** đội ngũ thực hiện (`Trans`, `PR`, `Edit`, `Encode`, `QC`).
+- **Trình phát YouTube tích hợp:** Hỗ trợ mở trên YouTube và nút **◀ Tập trước / Tập sau ▶**.
+- **Lưu tiến độ thông minh:** Tự động đánh dấu tập đã xem khi người dùng **bấm Play video**, mở trên YouTube hoặc chọn tập; làm nhạt màu nền các tập đã xem.
+- **Thẻ Event & Credits từng tập:** Chuyển đổi ảnh **Chưa thức tỉnh / Đã thức tỉnh**, xem Side Story của thẻ và hiển thị **Credits** (`Trans`, `PR`, `Edit`, `Encode`, `QC`) riêng theo từng tập đang xem.
 
 ### 3. Trang Side Story & Hồ sơ nhân vật (`/side-stories`)
-- **Bố cục 3 cột:** Dải avatar tròn 26 nhân vật, ảnh đứng nhân vật kèm logo nhóm + tên Nhật + chữ nền mờ chạy ngang từ trái sang, hiệu ứng chuyển cảnh lên/xuống theo hướng chọn nhân vật.
-- **Voice đọc tên nhân vật:** Tự động phát giọng đọc tên nhân vật khi vào trang và mỗi lần bấm chọn nhân vật.
-- **Hồ sơ & Side Story:** Thẻ thông tin cá nhân thu gọn/mở rộng, link bài viết Giới thiệu bản thân Trước/Sau Anni 3, bộ lọc độ hiếm (`★★★★`, `🎂 BD`, `★★★`, `★★`, `★`), tìm kiếm tên thẻ và link Phần 1 / Phần 2 tới nhóm Facebook.
+- **Bố cục 3 cột:** Dải avatar tròn 26 nhân vật, ảnh đứng + logo nhóm + tên Nhật dọc + chữ nền mờ chạy ngang, hiệu ứng chuyển nhân vật lướt lên/xuống theo vị trí chọn.
+- **Voice đọc tên nhân vật:** Phát giọng đọc tên nhân vật (`.ogg`, phát 1 lần) khi vào trang (mặc định Hatsune Miku) và khi bấm chọn từng nhân vật.
+- **Hồ sơ & Thẻ:** Thông tin chi tiết nhân vật, link bài viết Trước/Sau Anni 3, bộ lọc độ hiếm (`★★★★`, `BD`, `★★★`, `★★`, `★`), tìm kiếm tên thẻ và link Phần 1 / Phần 2.
 
-### 4. Tài khoản Google, Phân quyền & Trang Quản Trị (`/admin`)
-- **Đăng nhập Google trực tiếp:** Dùng Google Identity Services ngay trên trang web, đồng bộ tiến độ đọc theo từng tài khoản lên Cloud (chế độ Khách chưa đăng nhập vẫn lưu tạm bằng `localStorage`).
-- **Phân quyền `Admin` / `Guest`:** Người dùng mới mặc định là `guest`; chỉ tài khoản có `role = 'admin'` mới truy cập được `/admin` và ghi dữ liệu lên Database.
-- **Trang Quản Trị `/admin` gồm 3 Tab:**
-  1. **🖼️ Kho Cloudinary:** Kéo-thả upload, xem trước ảnh / nghe thử âm thanh, copy link và xóa file trực tiếp theo 7 thư mục (`banner_images`, `bg_image`, `cards`, `event_logo`, `stamp`, `bgm`, `bgm/character_name`) qua API bảo mật.
-  2. **📝 Tạo & Sửa Story:** Nhập thông tin Event, upload/chọn nhạc BGM trực tiếp, điền Credits, thêm nhiều Chapter & Card (tối thiểu 1); hỗ trợ chọn sửa/xóa Event đã đăng.
-  3. **🃏 Side Story & Voice:** Upload/gắn Voice cho từng nhân vật và thêm/sửa/xóa các thẻ Side Story.
-
----
-
-## 🛠️ Công nghệ sử dụng
-
-- **Frontend:** ReactJS 18, Vite, React Router DOM
-- **Styling:** Tailwind CSS v3 + SCSS (Dart Sass)
-- **Backend / Serverless:** Vercel Serverless Functions + Vite dev middleware
-- **Database & Auth:** PostgreSQL + Row Level Security + Google ID Token Auth
-- **Media CDN:** Cloudinary (ảnh tự động nén WebP/AVIF)
+### 4. Tài khoản Google, Trang cá nhân, Thông báo & Admin
+- **Đăng nhập Google (`signInWithIdToken`):** Dùng Google Identity Services trực tiếp trên web, đồng bộ tiến độ đọc lên Cloud (chế độ Khách dùng `localStorage`).
+- **Trang cá nhân (`/profile`):** Tùy chỉnh ảnh bìa từ 1 trong 26 nhân vật (màu nền & màu nhấn toàn trang tự đổi theo nhân vật bìa), tải ảnh đại diện kèm **trình cắt ảnh (Crop & Zoom)** qua **Signed Upload**, chọn avatar 26 nhân vật, chỉnh sửa thông tin cá nhân và xem biểu đồ thống kê tiến độ đọc theo từng nhóm nhạc.
+- **Thông báo Realtime (`🔔`):** Nhận thông báo ngay lập tức khi Admin đăng Story mới hoặc cập nhật tập mới.
+- **Trang Quản Trị (`/admin`):** Bảo vệ bằng phân quyền `admin` (kiểm tra cả React Route lẫn RLS trên Supabase), gồm 3 tab: **Kho Cloudinary** (tải từng đợt 20 ảnh thumbnail siêu nhẹ + cuộn tự tải thêm), **Tạo Story mới**, và **Side Story & Voice**.
 
 ---
 
@@ -47,169 +35,104 @@ Website tổng hợp và trình chiếu các câu chuyện (**Main Story**, **Ev
 ```text
 project-sekai-vietsub-story/
 ├── api/
-│   └── cloudinary-assets.js         # API bảo mật kiểm tra Admin & gọi Cloudinary Admin API
+│   ├── cloudinary-assets.js         # API lấy danh sách & xóa file Cloudinary (Admin)
+│   └── cloudinary-sign.js           # API cấp chữ ký Signed Upload cho Avatar & Admin
 ├── public/
-│   ├── unit_logo/                   # Logo các nhóm nhạc (ln.png, mmj.png, vbs.png, wxs.png, niigo.png...)
-│   ├── favicon.svg                  # Icon tab trình duyệt
-│   └── ...                          # (Tùy chọn) ảnh tĩnh dùng nội bộ
+│   ├── unit_logo/                   # Logo các nhóm nhạc
+│   └── muci.png                     # Favicon tab trình duyệt
+├── supabase/
+│   └── schema.sql                   # Toàn bộ SQL khởi tạo 6 bảng, Triggers, RLS & RPC
 ├── src/
 │   ├── components/
 │   │   ├── admin/
-│   │   │   ├── SideStoryBuilder.jsx # Form gắn Voice nhân vật & Thêm/Sửa/Xóa Side Story
-│   │   │   └── StoryBuilder.jsx     # Form Tạo/Sửa Event Story, BGM, Credits, Chapters, Cards
-│   │   ├── common/
-│   │   │   ├── AdminRoute.jsx       # Bảo vệ route chỉ cho phép tài khoản role = 'admin'
-│   │   │   ├── AuthModal.jsx        # Popup đăng nhập Google & thông tin tài khoản
-│   │   │   ├── Footer.jsx           # Chân trang + thống kê số Story & tập Vietsub
-│   │   │   ├── Header.jsx           # Thanh điều hướng, Dark Mode, nút User & nút Kho data
-│   │   │   └── WelcomeSplash.jsx    # Màn hình chào mở khóa âm thanh đầu phiên
-│   │   └── reader/
-│   │       ├── ChapterList.jsx      # Danh sách tập, thanh tiến độ & làm nhạt tập đã xem
-│   │       ├── GachaCardItem.jsx    # Thẻ Event + toggle thức tỉnh + nút Side Story
-│   │       └── VideoPlayer.jsx      # Khung YouTube Embed & nút Tập trước / Tập sau
-│   ├── constants/
-│   │   └── units.js                 # Cấu hình tên, mã màu & logo các Unit
-│   ├── contexts/
-│   │   ├── AuthContext.jsx          # Quản lý Google Login, Role (Admin/Guest) & reading_progress
-│   │   ├── BgmContext.jsx           # Bộ phát BGM (loop, fade-in/out) & Voice nhân vật
-│   │   └── DataContext.jsx          # Tải & đồng bộ dữ liệu events, characters, side_stories từ Supabase
-│   ├── data/
-│   │   ├── characters.json          # Dữ liệu gốc / fallback của 26 nhân vật
-│   │   ├── events.json              # Dữ liệu gốc / fallback của các Event
-│   │   └── siteConfig.json          # Cấu hình tên web, link YouTube & Facebook
-│   ├── hooks/
-│   │   └── useLocalStorage.js       # Custom Hook lưu Theme, âm lượng & tiến độ Khách
-│   ├── lib/
-│   │   └── supabase.js              # Khởi tạo Supabase Client
-│   ├── pages/
-│   │   ├── AdminPage.jsx            # Trang Quản Trị 3 Tab (/admin)
-│   │   ├── HomePage.jsx             # Trang chủ Stage 2 cột (/)
-│   │   ├── ReaderPage.jsx           # Trang xem Story & Credits (/event/:eventId)
-│   │   └── SideStoryPage.jsx        # Trang Side Story & Profile 26 nhân vật (/side-stories)
-│   ├── styles/
-│   │   ├── _variables.scss          # Biến màu động Light/Dark Mode & Sekai Stage
-│   │   └── main.scss                # Tailwind directives, pattern nền & animations
-│   ├── utils/
-│   │   └── helpers.js               # Xử lý YouTube ID, nén URL Cloudinary, Audio URL, Accent color
-│   ├── App.jsx                      # Cấu hình Providers & Routing
-│   └── main.jsx                     # Entry point
+│   │   │   ├── story/               # Các form con của StoryBuilder
+│   │   │   ├── CloudinaryImageField.jsx
+│   │   │   ├── CloudinaryManager.jsx
+│   │   │   ├── SideStoryBuilder.jsx
+│   │   │   └── StoryBuilder.jsx
+│   │   ├── common/                  # AdminRoute, AuthModal, ErrorBoundary, Footer, Header, NotificationBell, ScrollToTopButton, WelcomeSplash
+│   │   ├── home/                    # HomeToolbar, StoryBannerList, StoryShowcase, UnitFilterDrawer, StoryInfoModal
+│   │   ├── profile/                 # ProfileHeaderCard, ProfileInfoPanel, ProfileStatsPanel, ProfilePickersModal
+│   │   ├── reader/                  # ChapterList, GachaCardItem, VideoPlayer
+│   │   └── side-story/              # CharacterAvatarRail, CharacterPortraitStage, CharacterProfileCard, CharacterSideStoryList
+│   ├── constants/                   # units.js, storyFilters.js
+│   ├── contexts/                    # AuthContext.jsx, BgmContext.jsx, DataContext.jsx, NotificationContext.jsx
+│   ├── data/                        # characters.json, events.json, siteConfig.json
+│   ├── hooks/                       # useLocalStorage.js
+│   ├── lib/                         # cloudinary.js, supabase.js
+│   ├── pages/                       # AdminPage.jsx, HomePage.jsx, NotFoundPage.jsx, ProfilePage.jsx, ReaderPage.jsx, SideStoryPage.jsx
+│   ├── styles/                      # _variables.scss, main.scss
+│   ├── utils/                       # helpers.js
+│   ├── App.jsx
+│   └── main.jsx
 ├── index.html
 ├── package.json
 ├── postcss.config.js
 ├── tailwind.config.js
-├── vercel.json                      # Rewrite SPA (tránh lỗi 404 khi F5) & giữ nguyên /api/*
-└── vite.config.js                   # Tích hợp middleware chạy /api/cloudinary-assets trên localhost
+├── vercel.json
+└── vite.config.js
 ```
 
 ---
 
-## 🗄️ Kiến trúc Database Supabase (Hybrid Design)
+## 🗄️ Kiến trúc Database Supabase (6 bảng + 1 RPC)
 
-Hệ thống sử dụng **5 bảng chính** trong schema `public` (kèm RLS bảo mật: công khai cho khách xem, chỉ `admin` được sửa nội dung, và mỗi user chỉ sửa được tiến độ đọc của chính mình):
-
-1. **`profiles`:** Lưu `id` (UUID từ `auth.users`), `email`, `display_name`, `avatar_url`, `role` (`'admin'` hoặc `'guest'`, mặc định `'guest'` qua Trigger `on_auth_user_created`).
-2. **`reading_progress`:** Lưu `user_id`, `event_id`, `ep_index`, `watched_at` (ràng buộc `unique (user_id, event_id, ep_index)`).
-3. **`events`:** Lưu thông tin Event (`id`, `number`, `title`, `jp_title`, `unit`, `type`, `key_story`, `date`, `banner`, `bg_image`, `logo`, `bgm`, `bgm_title`, `summary`, `sort_order`) và dùng `jsonb` cho `chapters`, `cards`, `credits`.
-4. **`characters`:** Lưu 26 nhân vật cố định (`id`, `name`, `jp_name`, `en_name`, `unit`, `color`, `avatar`, `portrait`, `voice_url`, `sort_order`) và `profile` (`jsonb`).
-5. **`side_stories`:** Tách riêng từng thẻ Side Story (`id`, `character_id` tham chiếu `characters(id)`, `title`, `rarity`, `icon`, `part1_url`, `part2_url`, `sort_order`).
+Chi tiết câu lệnh khởi tạo nằm đầy đủ trong **`supabase/schema.sql`**:
+1. **`profiles`:** `id`, `email`, `display_name`, `avatar_url`, `role` (`admin`/`guest`, bảo vệ bằng Trigger `protect_profile_role`), `cover_char_id`, `bio`, `title_badge`, `favorite_unit`, `oshi_char_id`, `game_id`.
+2. **`reading_progress`:** Lưu tiến độ `(user_id, event_id, ep_index)`.
+3. **`events`:** Thông tin Story, `bgm`, `bgm_title`, và `jsonb` cho `credits`, `chapters`, `cards`.
+4. **`characters`:** 26 nhân vật, `voice_url` và `profile` (`jsonb`).
+5. **`side_stories`:** Tách riêng từng thẻ Side Story nối `character_id` → `characters(id)`.
+6. **`notifications` + RPC `broadcast_story_notification`:** Lưu thông báo cá nhân & cho phép Admin gửi thông báo Story/tập mới tới toàn bộ thành viên.
 
 ---
 
-## 🚀 Hướng dẫn cài đặt & chạy dự án (Local Setup)
+## 🚀 Hướng dẫn cài đặt & chạy dự án
 
 ### 1. Yêu cầu môi trường
-- **Node.js** phiên bản `18.x` hoặc `20.x+` (khuyên dùng LTS tại [nodejs.org](https://nodejs.org/)).
-- Tài khoản **Supabase**, **Cloudinary**, và **Google Cloud Console** (nếu tự dựng mới hoàn toàn).
+- **Node.js:** Yêu cầu phiên bản **`>= 20.19.0`** hoặc **`>= 22.12.0`** (theo yêu cầu của Vite trong dự án).
+- Tài khoản **Supabase**, **Cloudinary**, và **Google Cloud Console**.
 
-### 2. Cài đặt mã nguồn
+### 2. Cài đặt & Cấu hình (Bắt buộc)
 
 ```bash
-# Bước 1: Clone dự án về máy
 git clone <link-repository-cua-ban>
 cd project-sekai-vietsub-story
-
-# Bước 2: Cài đặt thư viện
 npm install
 ```
 
-### 3. Cấu hình biến môi trường (`.env.local`)
-Tạo file **`.env.local`** ở thư mục gốc dự án (ngang hàng `package.json`) với đầy đủ 8 biến sau:
+Tạo file **`.env.local`** ở thư mục gốc dự án. Hai biến **`VITE_SUPABASE_URL`** và **`VITE_SUPABASE_PUBLISHABLE_KEY`** là **BẮT BUỘC** để ứng dụng khởi chạy:
 
 ```env
-# Supabase
+# Supabase (Bắt buộc)
 VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxxxxxx
 
-# Google OAuth Client ID (dùng cho nút đăng nhập Google trực tiếp)
+# Google OAuth Client ID
 VITE_GOOGLE_CLIENT_ID=1234567890-xxxxxxxxxxxxxxxx.apps.googleusercontent.com
 
-# Cloudinary Frontend (Upload Unsigned)
+# Cloudinary (Signed Upload qua Serverless API)
 VITE_CLOUDINARY_CLOUD_NAME=ten_cloud_name
-VITE_CLOUDINARY_UPLOAD_PRESET=sekai_admin_upload
-
-# Cloudinary Backend (KHÔNG thêm tiền tố VITE_ để bảo mật trên Server/Vercel)
 CLOUDINARY_CLOUD_NAME=ten_cloud_name
 CLOUDINARY_API_KEY=api_key_cua_ban
 CLOUDINARY_API_SECRET=api_secret_cua_ban
 ```
 
-**Các Key hãy liên hệ với admin để biết thêm chi tiết.**
-
-<!-- ### 4. Thiết lập dịch vụ bên ngoài (Khi dựng mới từ đầu)
-- **Supabase:**
-  - Chạy SQL tạo các bảng `profiles` (+ Trigger tạo user mới), `reading_progress`, `events`, `characters`, `side_stories` và các chính sách RLS (`grant select ... to anon, authenticated`).
-  - Vào **Authentication → Sign In / Providers → Google**, bật và điền Google Client ID.
-  - Vào **Authentication → URL Configuration**, thêm `http://localhost:5173/**` và link Vercel vào **Redirect URLs**.
-  - Đăng nhập thử 1 lần rồi vào **Table Editor → `profiles`**, đổi `role` của bạn từ `guest` thành `admin`.
-- **Google Cloud Console (`Google Auth Platform`):**
-  - Chuyển **Audience** sang trạng thái **In production** (*Publish App*) để mọi tài khoản Google đều đăng nhập được.
-  - Trong **Clients (Web application)** → **Authorized JavaScript origins**, thêm `http://localhost`, `http://localhost:5173` và domain Vercel (`https://ten-web.vercel.app`).
-- **Cloudinary:**
-  - Tạo thư mục gốc `web_sekai` cùng các thư mục con: `banner_images`, `bg_image`, `cards`, `event_logo`, `stamp`, `bgm`, `bgm/character_name`, `side_story/ava`, `side_story/pfp`.
-  - Tạo Upload Preset tên `sekai_admin_upload` ở chế độ **Unsigned**. -->
-
-### 4. Chạy dự án trên máy
-
-```bash
-# Chạy môi trường Development (tự chạy kèm API /api/cloudinary-assets)
-npm run dev
-
-# Đóng gói bản Production vào thư mục dist/
-npm run build
-
-# Xem trước bản Production
-npm run preview
-```
+### 3. Khởi tạo Database & Chạy Local
+1. Copy toàn bộ nội dung file **`supabase/schema.sql`**, chạy trong **Supabase Dashboard → SQL Editor**.
+2. Cấu hình Google Auth Provider trên Supabase + Authorized JavaScript origins trên Google Cloud Console.
+3. Chạy lệnh trên máy:
+   ```bash
+   npm run dev      # Chạy môi trường dev (kèm API /api/cloudinary-*)
+   npm run build    # Đóng gói bản production vào dist/
+   npm run preview  # Xem trước bản build
+   ```
+   *(Lưu ý: `package.json` hiện chỉ cấu hình các script `dev`, `build`, `preview`, chưa tích hợp script `lint` hay `test` tự động).*
+4. Đăng nhập lần đầu trên web, vào Supabase `profiles` đổi `role` của bạn thành `admin`, sau đó mở `/admin` bấm **Đồng bộ JSON lên Supabase** (chỉ bổ sung bản ghi còn thiếu, không ghi đè dữ liệu đã sửa).
 
 ---
 
-<!-- ## ☁️ Hướng dẫn Deploy lên Vercel
-
-1. Đẩy code lên nhánh `main` của GitHub.
-2. Tạo Project trên [vercel.com](https://vercel.com/) kết nối với repo GitHub (Framework Preset: **Vite**).
-3. Vào **Settings → Environment Variables** trên Vercel, nhập đầy đủ **8 biến môi trường** giống hệt file `.env.local` (không bọc dấu ngoặc kép `"`).
-4. Đảm bảo file **`vercel.json`** ở thư mục gốc giữ nguyên cấu hình rewrite để không bị lỗi 404 khi F5 và không chặn `/api/*`:
-   ```json
-   {
-     "rewrites": [
-       { "source": "/((?!api/).*)", "destination": "/index.html" }
-     ]
-   }
-   ```
-5. Sau lần deploy đầu tiên có link `https://...vercel.app`, nhớ cập nhật link đó vào **Google Cloud (`Authorized JavaScript origins`)** và **Supabase (`Site URL` & `Redirect URLs`)**.
-
---- -->
-
-## 📖 Hướng dẫn sử dụng & quản trị
-
-### Dành cho người xem
-- **Trang chủ:** Chạm màn hình chào để vào SEKAI; tìm kiếm, lọc theo nhóm nhạc/loại truyện, bấm **i** xem tóm tắt hoặc **Đọc ngay ›** để xem video (nhạc nền tự tắt).
-- **Trang đọc:** Bấm chọn từng tập để xem và tự động lưu tiến độ (nếu đăng nhập Google sẽ đồng bộ xuyên suốt điện thoại & máy tính).
-- **Side Story:** Bấm **🃏 Side Story** để xem hồ sơ 26 nhân vật, nghe giọng đọc tên nhân vật và mở link Side Story trong nhóm Facebook.
-
-### Dành cho Admin (`/admin`)
-- Đăng nhập bằng tài khoản có `role = 'admin'`, bấm nút **Kho data / Kho ảnh** trên Header để vào `/admin`:
-  - **Lần đầu khởi tạo DB:** Bấm nút **`🚀 Đồng bộ JSON lên Supabase`** để đẩy toàn bộ dữ liệu từ `events.json` và `characters.json` lên Cloud.
-  - **Tab Kho Cloudinary:** Kéo thả upload ảnh/nhạc vào đúng thư mục và copy link (hoặc xóa file thừa).
-  - **Tab Tạo Story mới:** Tạo Event mới (kèm upload nhạc, Credits, Chapters, Cards) hoặc bấm **✏️ Sửa** các Event cũ và lưu trực tiếp lên web.
-  - **Tab Side Story:** Chọn nhân vật để upload/gắn Voice đọc tên nhân vật và thêm/sửa/xóa từng thẻ Side Story.
+## ☁️ Deploy lên Vercel
+1. Đẩy code lên nhánh `main` của GitHub và kết nối repo với Vercel (Framework Preset: **Vite**).
+2. Khai báo đầy đủ các biến môi trường trong `.env.local` lên **Vercel → Settings → Environment Variables**.
+3. Đảm bảo domain Vercel đã được thêm vào **Google Cloud Console (`Authorized JavaScript origins`)** và **Supabase (`Site URL` & `Redirect URLs`)**.

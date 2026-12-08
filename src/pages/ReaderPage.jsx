@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { UNITS } from "../constants/units";
 import {
@@ -35,17 +35,23 @@ export default function ReaderPage() {
       : "EVENT STORY";
 
   const [playing, setPlaying] = useState(null);
+  const initializedEventIdRef = useRef(null);
 
   useEffect(() => {
     stopBgm();
   }, [stopBgm]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
     if (!event) return;
 
     const unitInfo = UNITS[event.unit] || UNITS.all;
     setDynamicAccent(unitInfo.color);
+
+    // Chỉ khởi tạo về tập đầu tiên khi mở sang Event mới (không bị reset khi đang đọc mà đăng nhập)
+    if (initializedEventIdRef.current === event.id) return;
+    initializedEventIdRef.current = event.id;
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
 
     if (event.chapters && event.chapters.length > 0) {
       const ch = event.chapters[0];
@@ -58,16 +64,27 @@ export default function ReaderPage() {
         credits: getChapterCredits(ch, event.credits),
         epIndex: 0,
       });
-      markChapterWatched(event.id, 0);
     } else {
       setPlaying(null);
     }
-  }, [eventId, event, storyLabel, markChapterWatched]);
+  }, [event, storyLabel]);
+
+  // Tự động đánh dấu tập đang phát là đã xem khi người dùng bấm Play video hoặc Mở trên YouTube
+  const handleVideoPlay = useCallback(() => {
+    if (
+      event?.id &&
+      playing?.type === "chapter" &&
+      playing.epIndex !== null &&
+      playing.epIndex !== undefined
+    ) {
+      markChapterWatched(event.id, playing.epIndex);
+    }
+  }, [event?.id, playing?.type, playing?.epIndex, markChapterWatched]);
 
   if (dataLoading && !event) {
     return (
       <div className="py-16 text-center text-sm font-bold text-muted">
-        ⏳ Đang tải dữ liệu Story...
+        Đang tải dữ liệu Story...
       </div>
     );
   }
@@ -102,7 +119,7 @@ export default function ReaderPage() {
       credits: getChapterCredits(ch, event.credits),
       epIndex: epIdx,
     });
-    markChapterWatched(event.id, epIdx);
+    // markChapterWatched(event.id, epIdx);
 
     if (window.innerWidth < 920) {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -236,6 +253,7 @@ export default function ReaderPage() {
             hasNext={hasNext}
             onPrev={() => handleSelectChapter(playing.epIndex - 1)}
             onNext={() => handleSelectChapter(playing.epIndex + 1)}
+            onVideoPlay={handleVideoPlay}
           />
 
           <ChapterList
@@ -250,7 +268,7 @@ export default function ReaderPage() {
 
         <aside className="bg-surface border-[1.5px] border-border rounded-[16px] sekai-shadow overflow-hidden">
           <div className="px-4 py-3 border-b-[1.5px] border-border bg-surface-alt flex items-center justify-between font-extrabold text-sm">
-            <span>🃏 Thẻ Event & Side Story</span>
+            <span>Thẻ Event & Side Story</span>
             <span className="text-xs text-muted font-semibold">
               {event.cards?.length || 0} thẻ
             </span>

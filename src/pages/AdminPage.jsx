@@ -7,12 +7,16 @@ import SideStoryBuilder from "../components/admin/SideStoryBuilder";
 
 export default function AdminPage() {
   const navigate = useNavigate();
-  const { isUsingDbEvents, isUsingDbChars, migrateJsonToSupabase } = useData();
+  const { dataLoading, isUsingDbEvents, isUsingDbChars, migrateJsonToSupabase } = useData();
 
   const [adminTab, setAdminTab] = useState("media"); // "media" | "story" | "side_story"
   const [migrating, setMigrating] = useState(false);
 
   const handleMigrateJson = async () => {
+    const ok = window.confirm(
+      "Thao tác này chỉ thêm các bản ghi còn thiếu từ file JSON lên Supabase (không ghi đè các mục đã có). Bạn muốn tiếp tục?"
+    );
+    if (!ok) return;
     setMigrating(true);
     const res = await migrateJsonToSupabase();
     setMigrating(false);
@@ -74,7 +78,7 @@ export default function AdminPage() {
       </div>
 
       {/* Đồng bộ 1 lần từ JSON lên Supabase nếu DB chưa có dữ liệu */}
-      {(!isUsingDbEvents || !isUsingDbChars) && (
+      {!dataLoading &&(!isUsingDbEvents || !isUsingDbChars) && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border-[1.5px] border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs space-y-0.5">
             <div className="font-extrabold text-amber-700 dark:text-amber-300">

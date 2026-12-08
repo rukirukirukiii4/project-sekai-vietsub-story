@@ -295,9 +295,10 @@ export function DataProvider({ children }) {
     const eventRows = fallbackEvents.map((ev, idx) => mapUiEventToDb(ev, idx));
     const { error: evErr } = await supabase
       .from("events")
-      .upsert(eventRows, { onConflict: "id" });
-    if (evErr)
+      .upsert(eventRows, { onConflict: "id", ignoreDuplicates: true });
+    if (evErr) {
       return { ok: false, message: "Lỗi đẩy Events: " + evErr.message };
+    }
 
     const charRows = fallbackCharacters.map((ch, idx) => ({
       id: ch.id,
@@ -314,7 +315,7 @@ export function DataProvider({ children }) {
     }));
     const { error: charErr } = await supabase
       .from("characters")
-      .upsert(charRows, { onConflict: "id" });
+      .upsert(charRows, { onConflict: "id", ignoreDuplicates: true });
     if (charErr) {
       return { ok: false, message: "Lỗi đẩy Characters: " + charErr.message };
     }
@@ -338,9 +339,12 @@ export function DataProvider({ children }) {
     if (sideStoryRows.length > 0) {
       const { error: ssErr } = await supabase
         .from("side_stories")
-        .upsert(sideStoryRows, { onConflict: "id" });
+        .upsert(sideStoryRows, { onConflict: "id", ignoreDuplicates: true });
       if (ssErr) {
-        return { ok: false, message: "Lỗi đẩy Side Stories: " + ssErr.message };
+        return {
+          ok: false,
+          message: "Lỗi đẩy Side Stories: " + ssErr.message,
+        };
       }
     }
 

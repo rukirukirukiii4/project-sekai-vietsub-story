@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { extractYouTubeId } from "../../utils/helpers";
 
 export default function VideoPlayer({
@@ -6,8 +7,60 @@ export default function VideoPlayer({
   hasNext,
   onPrev,
   onNext,
+  onVideoPlay,
 }) {
   const videoId = playing ? extractYouTubeId(playing.youtube) : null;
+  const iframeRef = useRef(null);
+  const ytReadyRef = useRef(false);
+
+  useEffect(() => {
+    ytReadyRef.current = false;
+    if (!videoId) return;
+
+    const handleMessage = (e) => {
+      if (e.origin !== "https://www.youtube.com") return;
+      if (
+        iframeRef.current?.contentWindow &&
+        e.source !== iframeRef.current.contentWindow
+      ) {
+        return;
+      }
+
+      try {
+        const data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+        if (data?.event === "onReady" || data?.event === "initialDelivery") {
+          ytReadyRef.current = true;
+        }
+        if (
+          (data?.event === "infoDelivery" && data?.info?.playerState === 1) ||
+          (data?.event === "onStateChange" && data?.info === 1)
+        ) {
+          onVideoPlay?.();
+        }
+      } catch {
+        // Bỏ qua message không phải JSON
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [videoId, onVideoPlay]);
+
+  const sendListening = () => {
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "listening", id: videoId }),
+      "https://www.youtube.com"
+    );
+  };
+
+  const handleIframeLoad = () => {
+    sendListening();
+    setTimeout(() => {
+      if (!ytReadyRef.current) {
+        sendListening();
+      }
+    }, 500);
+  };
 
   const creditItems = playing?.credits
     ? [
@@ -24,7 +77,10 @@ export default function VideoPlayer({
       <div className="relative w-full aspect-video bg-slate-900 grid place-items-center">
         {videoId ? (
           <iframe
-            src={`https://www.youtube.com/embed/${videoId}?rel=0`}
+            key={videoId}
+            ref={iframeRef}
+            onLoad={handleIframeLoad}
+            src={`https://www.youtube.com/embed/${videoId}?rel=0&enablejsapi=1`}
             title={playing?.title || "YouTube Video"}
             referrerPolicy="strict-origin-when-cross-origin"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -56,6 +112,7 @@ export default function VideoPlayer({
                   href={`https://www.youtube.com/watch?v=${videoId}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => onVideoPlay?.()}
                   className="px-3 py-1.5 rounded-lg text-[12.5px] font-bold border-[1.5px] border-border bg-surface-alt hover:border-accent hover:text-accent transition"
                 >
                   Mở trên YouTube ↗

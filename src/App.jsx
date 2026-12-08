@@ -17,6 +17,7 @@ import SideStoryPage from "./pages/SideStoryPage";
 import ProfilePage from "./pages/ProfilePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ScrollToTopButton from "./components/common/ScrollToTopButton";
+import { isSupabaseConfigured } from "./lib/supabase";
 
 export default function App() {
   const [theme, setTheme] = useLocalStorage("sekai_story_theme_v1", "light");
@@ -34,6 +35,24 @@ export default function App() {
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   };
+
+  if (!isSupabaseConfigured) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-5">
+        <div className="max-w-lg w-full rounded-2xl bg-surface border-[1.5px] border-rose-500/40 p-7 sekai-shadow space-y-3">
+          <h1 className="text-lg font-black text-rose-500">
+            Thiếu cấu hình Supabase
+          </h1>
+          <p className="text-xs text-muted leading-relaxed">
+            Ứng dụng yêu cầu bắt buộc 2 biến môi trường{" "}
+            <code>VITE_SUPABASE_URL</code> và{" "}
+            <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> trong file{" "}
+            <code>.env.local</code> (hoặc Environment Variables trên Vercel).
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <ErrorBoundary>
