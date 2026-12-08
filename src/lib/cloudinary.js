@@ -1,6 +1,5 @@
 import { supabase } from "./supabase";
 
-// Cache danh sách file theo từng folder trên Cloudinary
 const folderCache = {};
 
 async function getSupabaseToken() {
@@ -47,36 +46,50 @@ export async function fetchCloudinaryFolder(
   return nextState;
 }
 
-export async function uploadToCloudinary(file, folder) {
-  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
-  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
+async function performSignedUpload(fileOrBlob, signBody, filename = "upload.webp") {
+  const token = await getSupabaseToken();
+  const signRes = await fetch("/api/cloudinary-sign", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(signBody),
+  });
 
-  if (!cloudName || !uploadPreset) {
-    throw new Error(
-      "Thiếu VITE_CLOUDINARY_CLOUD_NAME hoặc VITE_CLOUDINARY_UPLOAD_PRESET trong .env!"
-    );
+  const signData = await signRes.json();
+  if (!signRes.ok) {
+    throw new Error(signData.error || "Không xin được chữ ký upload.");
   }
 
   const fd = new FormData();
-  fd.append("file", file);
-  fd.append("upload_preset", uploadPreset);
-  if (folder) fd.append("asset_folder", folder);
+  if (fileOrBlob instanceof Blob && !(fileOrBlob instanceof File)) {
+    fd.append("file", fileOrBlob, filename);
+  } else {
+    fd.append("file", fileOrBlob);
+  }
+  fd.append("api_key", signData.apiKey);
+  fd.append("signature", signData.signature);
 
-  const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
+  Object.entries(signData.params).forEach(([key, val]) => {
+    fd.append(key, String(val));
+  });
+
+  const uploadRes = await fetch(
+    `https://api.cloudinary.com/v1_1/${signData.cloudName}/auto/upload`,
     { method: "POST", body: fd }
   );
-  const data = await res.json();
+  const data = await uploadRes.json();
 
-  if (!res.ok) {
-    throw new Error(data?.error?.message || `Lỗi upload ${file.name}`);
+  if (!uploadRes.ok) {
+    throw new Error(data?.error?.message || "Upload thất bại.");
   }
 
-  const normalized = {
+  return {
     asset_id: data.asset_id,
     public_id: data.public_id,
     resource_type: data.resource_type || "image",
-    display_name: data.display_name || data.original_filename || file.name,
+    display_name: data.display_name || data.original_filename || filename,
     format: data.format,
     width: data.width,
     height: data.height,
@@ -85,6 +98,19 @@ export async function uploadToCloudinary(file, folder) {
     secure_url: data.secure_url,
     created_at: data.created_at,
   };
+}
+
+// Signed Upload cho User Avatar (tự ghi đè avatar cũ của chính user)
+export async function uploadUserAvatar(fileOrBlob) {
+  return performSignedUpload(fileOrBlob, { scope: "avatar" }, "avatar.webp");
+}
+
+// Signed Upload cho Admin vào các thư mục web_sekai/...
+export async function uploadToCloudinary(file, folder) {
+  const normalized = await performSignedUpload(file, {
+    scope: "admin",
+    folder,
+  });
 
   if (folder && folderCache[folder]) {
     folderCache[folder] = {
