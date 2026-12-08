@@ -67,7 +67,7 @@ export default function ProfileHeaderCard({
           onClick={onOpenCoverModal}
           className="absolute top-3.5 right-3.5 z-20 px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-sm border border-white/25 transition shadow-md"
         >
-          🎨 Đổi ảnh bìa
+          Đổi ảnh bìa
         </button>
       </div>
 
