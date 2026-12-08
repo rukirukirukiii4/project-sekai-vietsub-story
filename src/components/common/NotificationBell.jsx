@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSocial } from "../../contexts/SocialContext";
-import { resolveImageUrl } from "../../utils/helpers";
 
 function formatShortTime(iso) {
   if (!iso) return "";
@@ -90,26 +89,13 @@ export default function NotificationBell() {
                     !n.is_read ? "bg-accent-soft/60" : ""
                   }`}
                 >
-                  {n.actor?.avatar_url ? (
-                    <img
-                      src={resolveImageUrl(n.actor.avatar_url)}
-                      alt={n.actor.display_name || "User"}
-                      referrerPolicy="no-referrer"
-                      className="w-9 h-9 rounded-full object-cover shrink-0 border border-border"
-                    />
-                  ) : (
-                    <div className="w-9 h-9 rounded-full bg-accent text-white text-sm font-black flex items-center justify-center shrink-0">
-                      {n.type === "friend_request"
-                        ? "🤝"
-                        : n.type === "friend_accept"
-                        ? "✓"
-                        : n.type === "new_story"
-                        ? "✨"
-                        : n.type === "new_chapter"
-                        ? "🎬"
-                        : "★"}
-                    </div>
-                  )}
+                  <div className="w-9 h-9 rounded-full bg-accent text-white text-sm font-black flex items-center justify-center shrink-0">
+                    {n.type === "new_story"
+                      ? "✨"
+                      : n.type === "new_chapter"
+                      ? "🎬"
+                      : "★"}
+                  </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
