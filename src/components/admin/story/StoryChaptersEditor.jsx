@@ -1,3 +1,5 @@
+import CreditInput from "./CreditInput";
+
 const CREDIT_FIELDS = [
   { key: "trans", label: "Trans", placeholder: "Ruki" },
   { key: "pr", label: "PR", placeholder: "Hasa" },
@@ -8,6 +10,7 @@ const CREDIT_FIELDS = [
 
 export default function StoryChaptersEditor({
   chapters,
+  staffNames = [],
   onAddChapter,
   onUpdateChapter,
   onUpdateChapterCredit,
@@ -108,21 +111,16 @@ export default function StoryChaptersEditor({
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                   {CREDIT_FIELDS.map((cf) => (
-                    <div key={cf.key}>
-                      <label className="block text-[10px] font-bold text-muted mb-0.5">
-                        {cf.label}
-                      </label>
-                      <input
-                        type="text"
-                        list="sekai-credit-names"
-                        value={chCredits[cf.key] || ""}
-                        onChange={(e) =>
-                          onUpdateChapterCredit(idx, cf.key, e.target.value)
-                        }
-                        placeholder={cf.placeholder}
-                        className="w-full px-2.5 py-1.5 rounded-lg text-xs border border-border bg-surface outline-none focus:border-accent"
-                      />
-                    </div>
+                    <CreditInput
+                      key={cf.key}
+                      label={cf.label}
+                      value={chCredits[cf.key] || ""}
+                      onChange={(val) =>
+                        onUpdateChapterCredit(idx, cf.key, val)
+                      }
+                      suggestions={staffNames}
+                      placeholder={cf.placeholder}
+                    />
                   ))}
                 </div>
               </div>

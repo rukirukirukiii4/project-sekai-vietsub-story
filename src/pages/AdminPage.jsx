@@ -110,7 +110,7 @@ export default function AdminPage() {
       </div>
 
       <div className={adminTab === "side_story" ? "block" : "hidden"}>
-        <SideStoryBuilder />
+        <StoryBuilder isActive={adminTab === "story"} />
       </div>
     </div>
   );

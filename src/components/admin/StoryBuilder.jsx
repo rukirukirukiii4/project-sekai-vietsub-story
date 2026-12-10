@@ -1,10 +1,13 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useData } from "../../contexts/DataContext";
 import StoryGeneralForm from "./story/StoryGeneralForm";
 import StoryChaptersEditor from "./story/StoryChaptersEditor";
 import StoryCardsEditor from "./story/StoryCardsEditor";
 import StoryNotificationBox from "./story/StoryNotificationBox";
 import StoryListPanel from "./story/StoryListPanel";
+
+const DRAFT_STORAGE_KEY = "sekai_story_builder_draft_v1";
+const AUTO_SAVE_INTERVAL_MS = 30000; // 30 giây (đổi thành 60000 nếu muốn 1 phút)
 
 const createEmptyCredits = () => ({
   trans: "",
@@ -51,20 +54,161 @@ const createInitialForm = () => ({
   sortOrder: undefined,
 });
 
-export default function StoryBuilder() {
+function loadSavedDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !parsed.form) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function clearSavedDraft() {
+  try {
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export default function StoryBuilder({ isActive = true }) {
   const { events, characters, saveEvent, deleteEvent, broadcastNotification } =
     useData();
 
-  const [form, setForm] = useState(createInitialForm);
-  const [editingId, setEditingId] = useState(null);
+  const initialDraft = useMemo(() => loadSavedDraft(), []);
+
+  const [form, setForm] = useState(() =>
+    initialDraft
+      ? {
+          ...createInitialForm(),
+          ...initialDraft.form,
+          chapters:
+            Array.isArray(initialDraft.form.chapters) &&
+            initialDraft.form.chapters.length > 0
+              ? initialDraft.form.chapters
+              : [createEmptyChapter(1)],
+          cards:
+            Array.isArray(initialDraft.form.cards) &&
+            initialDraft.form.cards.length > 0
+              ? initialDraft.form.cards
+              : [createEmptyCard()],
+        }
+      : createInitialForm()
+  );
+  const [editingId, setEditingId] = useState(
+    () => initialDraft?.editingId || null
+  );
   const [saving, setSaving] = useState(false);
-  const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
+  const [lastDraftTime, setLastDraftTime] = useState(() =>
+    initialDraft?.savedAt
+      ? new Date(initialDraft.savedAt).toLocaleTimeString("vi-VN")
+      : ""
+  );
+  const [statusMsg, setStatusMsg] = useState(() =>
+    initialDraft?.savedAt
+      ? {
+          type: "draft",
+          text: `Đã khôi phục bản nháp lưu lúc ${new Date(
+            initialDraft.savedAt
+          ).toLocaleTimeString("vi-VN")}.`,
+        }
+      : { type: "", text: "" }
+  );
 
   const [sendNotif, setSendNotif] = useState(false);
   const [notifMode, setNotifMode] = useState("new_event");
   const [notifChapterLabel, setNotifChapterLabel] = useState("1");
   const [customNotifTitle, setCustomNotifTitle] = useState("Thông báo Story mới");
   const [customNotifMsg, setCustomNotifMsg] = useState("");
+
+  const savingRef = useRef(false);
+  const isDirtyRef = useRef(false);
+  const skipNextDirtyRef = useRef(true);
+
+  // Đánh dấu form đã có thay đổi thực tế từ người dùng
+  useEffect(() => {
+    if (skipNextDirtyRef.current) {
+      skipNextDirtyRef.current = false;
+      return;
+    }
+    isDirtyRef.current = true;
+  }, [form]);
+
+  // Lưu bản nháp vào localStorage (không validate, không đẩy lên web công khai)
+  const handleSaveDraft = useCallback(
+    ({ isAuto = false } = {}) => {
+      try {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("vi-VN");
+        localStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({
+            form,
+            editingId,
+            savedAt: now.toISOString(),
+          })
+        );
+        isDirtyRef.current = false;
+        setLastDraftTime(timeStr);
+
+        setStatusMsg((prev) => {
+          // Nếu đang hiển thị thông báo lỗi hoặc thành công -> giữ nguyên, không đè khi auto-save
+          if (isAuto && (prev.type === "error" || prev.type === "success")) {
+            return prev;
+          }
+          return {
+            type: "draft",
+            text: isAuto
+              ? `✓ Đã tự động lưu bản nháp lúc ${timeStr} (chưa đăng lên web).`
+              : `✓ Đã lưu bản nháp lúc ${timeStr} (chỉ lưu trên máy, chưa đăng lên web).`,
+          };
+        });
+      } catch {
+        if (!isAuto) {
+          setStatusMsg({
+            type: "error",
+            text: "Không thể lưu bản nháp vào bộ nhớ trình duyệt.",
+          });
+        }
+      }
+    },
+    [form, editingId]
+  );
+
+  const saveDraftRef = useRef(handleSaveDraft);
+  useEffect(() => {
+    saveDraftRef.current = handleSaveDraft;
+  }, [handleSaveDraft]);
+
+  // Phím tắt Ctrl + S (hoặc Cmd + S trên Mac) -> lưu bản nháp ngay lập tức
+  useEffect(() => {
+    if (!isActive) return;
+
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        saveDraftRef.current({ isAuto: false });
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isActive]);
+
+  // Tự động lưu bản nháp mỗi 30 giây nếu người dùng có chỉnh sửa
+  useEffect(() => {
+    if (!isActive) return;
+
+    const timer = setInterval(() => {
+      if (!isDirtyRef.current || savingRef.current) return;
+      saveDraftRef.current({ isAuto: true });
+    }, AUTO_SAVE_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  }, [isActive]);
 
   const savedStaffNames = useMemo(() => {
     const set = new Set();
@@ -125,6 +269,10 @@ export default function StoryBuilder() {
   };
 
   const handleSelectEdit = (ev) => {
+    clearSavedDraft();
+    skipNextDirtyRef.current = true;
+    isDirtyRef.current = false;
+    setLastDraftTime("");
     setEditingId(ev.id);
     setStatusMsg({ type: "", text: "" });
     setSendNotif(false);
@@ -291,6 +439,10 @@ export default function StoryBuilder() {
   };
 
   const handleReset = () => {
+    clearSavedDraft();
+    skipNextDirtyRef.current = true;
+    isDirtyRef.current = false;
+    setLastDraftTime("");
     setEditingId(null);
     setStatusMsg({ type: "", text: "" });
     setSendNotif(false);
@@ -302,6 +454,8 @@ export default function StoryBuilder() {
 
   const handleSubmitStory = async (e) => {
     e.preventDefault();
+    if (savingRef.current) return;
+
     setStatusMsg({ type: "", text: "" });
 
     const cleanId = form.id.trim();
@@ -384,9 +538,11 @@ export default function StoryBuilder() {
       })),
     };
 
+    savingRef.current = true;
     setSaving(true);
     const res = await saveEvent(payload);
     if (!res.ok) {
+      savingRef.current = false;
       setSaving(false);
       setStatusMsg({ type: "error", text: "Lỗi lưu Supabase: " + res.message });
       return;
@@ -406,12 +562,17 @@ export default function StoryBuilder() {
       setSendNotif(false);
     }
 
+    clearSavedDraft();
+    skipNextDirtyRef.current = true;
+    isDirtyRef.current = false;
+    setLastDraftTime("");
+    savingRef.current = false;
     setSaving(false);
     setStatusMsg({
       type: "success",
       text: editingId
         ? `✓ Đã cập nhật "${cleanTitle}" lên website.${notifInfo}`
-        : `✓ Đã đăng mới "${cleanTitle}" lên website.${notifInfo}`,
+        : `✓ Đã đăng mới "${cleanTitle}" lên website thành công.${notifInfo}`,
     });
 
     if (!editingId) setForm(createInitialForm());
@@ -435,12 +596,6 @@ export default function StoryBuilder() {
         ))}
       </datalist>
 
-      <datalist id="sekai-credit-names">
-        {savedStaffNames.map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
-
       <form onSubmit={handleSubmitStory} className="space-y-5">
         <StoryGeneralForm
           form={form}
@@ -452,6 +607,7 @@ export default function StoryBuilder() {
 
         <StoryChaptersEditor
           chapters={form.chapters}
+          staffNames={savedStaffNames}
           onAddChapter={handleAddChapter}
           onUpdateChapter={handleUpdateChapter}
           onUpdateChapterCredit={handleUpdateChapterCredit}
@@ -482,12 +638,14 @@ export default function StoryBuilder() {
         />
 
         <div className="bg-surface border-[1.5px] border-border rounded-2xl p-4 md:p-5 sekai-shadow flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex-1">
+          <div className="flex-1 space-y-1">
             {statusMsg.text ? (
               <p
                 className={`text-xs font-bold px-3 py-2 rounded-xl ${
                   statusMsg.type === "error"
                     ? "text-rose-500 bg-rose-500/10"
+                    : statusMsg.type === "draft"
+                    ? "text-sky-600 dark:text-sky-300 bg-sky-500/10"
                     : "text-emerald-600 bg-emerald-500/10"
                 }`}
               >
@@ -495,23 +653,42 @@ export default function StoryBuilder() {
               </p>
             ) : (
               <p className="text-xs text-muted">
-                Dữ liệu sẽ được lưu trực tiếp lên Supabase và hiển thị ngay cho
-                tất cả người dùng.
+                Tự động lưu bản nháp mỗi 30 giây khi có thay đổi (hoặc nhấn{" "}
+                <kbd className="px-1.5 py-0.5 rounded border border-border bg-surface-alt font-mono text-[11px]">
+                  Ctrl + S
+                </kbd>
+                ).
+              </p>
+            )}
+
+            {lastDraftTime && statusMsg.type !== "draft" && (
+              <p className="text-[11px] text-muted px-1">
+                Lần lưu nháp gần nhất: {lastDraftTime}
               </p>
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full sm:w-auto px-7 py-3 rounded-full text-sm font-black bg-accent text-white hover:brightness-105 disabled:opacity-50 transition shadow-md"
-          >
-            {saving
-              ? "Đang lưu lên Supabase..."
-              : editingId
-              ? "Lưu thay đổi Story"
-              : "Hoàn tất & Đăng lên Web"}
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              onClick={() => handleSaveDraft({ isAuto: false })}
+              className="px-4 py-3 rounded-full text-xs font-extrabold border-[1.5px] border-border bg-surface-alt hover:border-accent hover:text-accent transition"
+            >
+              Lưu nháp (Ctrl + S)
+            </button>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-7 py-3 rounded-full text-sm font-black bg-accent text-white hover:brightness-105 disabled:opacity-50 transition shadow-md"
+            >
+              {saving
+                ? "Đang lưu lên Supabase..."
+                : editingId
+                ? "Lưu thay đổi Story"
+                : "Hoàn tất & Đăng lên Web"}
+            </button>
+          </div>
         </div>
       </form>
 
