@@ -12,7 +12,6 @@ export default function StoryShowcase({
   const {
     isBgmEnabled,
     volume,
-    isPlaying,
     needsInteraction,
     toggleBgm,
     changeVolume,
@@ -36,13 +35,14 @@ export default function StoryShowcase({
       />
       <div className="sekai-showcase-scrim" />
 
+      {/* Thanh điều khiển BGM tối giản ở góc trên phải (chỉ nút Loa + thanh Âm lượng) */}
       {event.bgm && (
-        <div className="sekai-glass absolute top-3.5 right-3.5 z-20 px-3 py-1.5 rounded-full flex items-center gap-2.5 shadow-md max-w-[90%]">
+        <div className="sekai-glass absolute top-3.5 right-3.5 z-20 px-2.5 py-1.5 rounded-full flex items-center gap-2 shadow-md">
           <button
             type="button"
             data-bgm-ignore-unlock="true"
             onClick={toggleBgm}
-            className="flex items-center gap-1.5 text-xs font-extrabold text-[var(--text)] hover:text-accent transition"
+            className="w-6 h-6 rounded-full flex items-center justify-center text-[var(--text)] hover:text-accent transition"
             title={
               !isBgmEnabled
                 ? "Bật nhạc nền"
@@ -50,19 +50,50 @@ export default function StoryShowcase({
                 ? "Bấm để phát nhạc nền"
                 : "Tắt nhạc nền"
             }
+            aria-label="Điều khiển nhạc nền"
           >
-            <span className="text-sm">
-              {!isBgmEnabled
-                ? "🔇"
-                : isPlaying
-                ? "🔊"
-                : needsInteraction
-                ? "▶️"
-                : "🎵"}
-            </span>
-            <span className="truncate max-w-[150px] sm:max-w-[210px]">
-              {event.bgmTitle || "Nhạc nền Event"}
-            </span>
+            {!isBgmEnabled ? (
+              <svg
+                className="w-4 h-4 text-muted"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M11 5L6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6"
+                />
+              </svg>
+            ) : needsInteraction ? (
+              <svg
+                className="w-4 h-4 text-accent"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            ) : (
+              <svg
+                className="w-4 h-4 text-accent"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M11 5L6 9H2v6h4l5 4V5z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"
+                />
+              </svg>
+            )}
           </button>
 
           {isBgmEnabled && !needsInteraction && (
