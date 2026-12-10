@@ -25,7 +25,7 @@ export default function AdminPage() {
       alert(res.message);
     } else {
       alert(
-        `Thành công! Đã đẩy ${res.counts.events} Events, ${res.counts.characters} Nhân vật và ${res.counts.sideStories} Side Stories lên Supabase.`
+        `Hoàn tất đồng bộ JSON. Đã xử lý ${res.counts.events} Events, ${res.counts.characters} Nhân vật và ${res.counts.sideStories} Side Stories; bản ghi đã có được giữ nguyên.`
       );
     }
   };

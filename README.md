@@ -9,6 +9,7 @@ Website tổng hợp và trình chiếu các câu chuyện (**Main Story**, **Ev
 ### 1. Trang chủ chọn truyện (`/`)
 - **Bố cục 2 cột chuẩn Game:** Cột trái hiển thị danh sách Banner tỉ lệ `5:2` kèm ruy-băng phân loại (`Main Story`, `Key Story`, `Mixed Event`, `Event Story`, `Tổng hợp`), thanh tiến độ và huy hiệu (`!` / `✓`); Cột phải trưng bày ảnh nền `16:9`, Logo Event, nút xem nhanh tóm tắt (`i`) và nút **Đọc ngay ›**.
 - **Sắp xếp thông minh:** Tự động giữ 6 bộ **Main Story** ở trên cùng theo thứ tự nhóm (`Leo/need → MMJ → VBS → WxS → N25 → VS`), các Event phía dưới tự động xếp theo số `id` tăng dần (`1 → 2 → ... → 10 → 11`).
+- **Nhảy nhanh theo năm:** Danh sách banner được chia theo năm; thanh chọn năm tự cập nhật khi cuộn và đưa danh sách tới đúng mốc khi bấm.
 - **Tìm kiếm & Bộ lọc:** Tìm theo tên tiếng Việt / tiếng Nhật / số Event; ngăn kéo lọc nhóm nhạc (**Unit Drawer**); lọc loại truyện; đảo thứ tự phát hành / mới nhất và thống kê `%` hoàn thành tổng.
 - **Màn hình chào & Nhạc nền BGM:** Welcome Splash mở khóa âm thanh đầu phiên, phát lặp lại file `.ogg` / `.mp3` của từng Event với hiệu ứng **Fade-in / Fade-out**, tự tắt nhạc khi chuyển sang trang đọc Video.
 
@@ -54,7 +55,6 @@ project-sekai-vietsub-story/
 │   │   ├── home/                    # HomeToolbar, StoryBannerList, StoryShowcase, UnitFilterDrawer, StoryInfoModal
 │   │   ├── profile/                 # ProfileHeaderCard, ProfileInfoPanel, ProfileStatsPanel, ProfilePickersModal
 │   │   ├── reader/                  # ChapterList, GachaCardItem, VideoPlayer
-│   │   └── side-story/              # CharacterAvatarRail, CharacterPortraitStage, CharacterProfileCard, CharacterSideStoryList
 │   ├── constants/                   # units.js, storyFilters.js
 │   ├── contexts/                    # AuthContext.jsx, BgmContext.jsx, DataContext.jsx, NotificationContext.jsx
 │   ├── data/                        # characters.json, events.json, siteConfig.json
@@ -72,6 +72,10 @@ project-sekai-vietsub-story/
 ├── vercel.json
 └── vite.config.js
 ```
+
+### Phạm vi dữ liệu mẫu hiện tại
+
+Các file JSON dự phòng hiện có 9 story (6 Main Story và 3 Event Story), 26 nhân vật và 2 Side Story. Đây là dữ liệu khởi đầu; nội dung đầy đủ cần được bổ sung trong JSON hoặc quản lý qua trang `/admin` sau khi khởi tạo Supabase.
 
 ---
 
@@ -111,8 +115,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxxxxxx
 # Google OAuth Client ID
 VITE_GOOGLE_CLIENT_ID=1234567890-xxxxxxxxxxxxxxxx.apps.googleusercontent.com
 
-# Cloudinary (Signed Upload qua Serverless API)
-VITE_CLOUDINARY_CLOUD_NAME=ten_cloud_name
+# Cloudinary (Signed Upload qua Serverless API; không dùng tiền tố VITE_ cho bí mật)
 CLOUDINARY_CLOUD_NAME=ten_cloud_name
 CLOUDINARY_API_KEY=api_key_cua_ban
 CLOUDINARY_API_SECRET=api_secret_cua_ban

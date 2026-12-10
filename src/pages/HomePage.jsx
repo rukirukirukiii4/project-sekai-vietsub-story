@@ -192,6 +192,7 @@ export default function HomePage({ selectedUnit, onUnitChange }) {
             events={filteredEvents}
             activeEvent={activeEvent}
             selectedUnit={selectedUnit}
+            filterKey={`${selectedUnit}|${storyFilter}|${sortOrder}|${search}`}
             getEventProgress={getEventProgress}
             onOpenUnitDrawer={() => setUnitDrawerOpen(true)}
             onSelectEvent={handleSelectEvent}

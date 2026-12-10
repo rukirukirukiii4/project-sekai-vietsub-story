@@ -279,3 +279,20 @@ begin
   alter publication supabase_realtime add table public.notifications;
 exception when duplicate_object then null;
 end $$;
+
+-- Quyền gọi Supabase Data API (RLS ở trên vẫn quyết định từng hàng được truy cập).
+grant select, update on public.profiles to authenticated;
+
+grant select, insert, delete on public.reading_progress to authenticated;
+grant usage, select on sequence public.reading_progress_id_seq to authenticated;
+
+grant select on public.events to anon, authenticated;
+grant insert, update, delete on public.events to authenticated;
+
+grant select on public.characters to anon, authenticated;
+grant insert, update, delete on public.characters to authenticated;
+
+grant select on public.side_stories to anon, authenticated;
+grant insert, update, delete on public.side_stories to authenticated;
+
+grant select, update, delete on public.notifications to authenticated;

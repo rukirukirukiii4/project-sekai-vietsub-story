@@ -4,6 +4,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 import { supabase } from "../lib/supabase";
 import { useLocalStorage } from "../hooks/useLocalStorage";
@@ -46,12 +47,10 @@ export function AuthProvider({ children }) {
     "sekai_guest_progress_v1",
     {}
   );
+  const sessionSyncIdRef = useRef(0);
 
   const fetchUserProgress = useCallback(async (userId) => {
-    if (!userId) {
-      setCloudProgress({});
-      return;
-    }
+    if (!userId) return {};
 
     const { data, error } = await supabase
       .from("reading_progress")
@@ -60,7 +59,7 @@ export function AuthProvider({ children }) {
 
     if (error) {
       console.error("Lỗi tải tiến độ từ Supabase:", error.message);
-      return;
+      return null;
     }
 
     const mapped = {};
@@ -68,7 +67,7 @@ export function AuthProvider({ children }) {
       if (!mapped[row.event_id]) mapped[row.event_id] = {};
       mapped[row.event_id][row.ep_index] = true;
     });
-    setCloudProgress(mapped);
+    return mapped;
   }, []);
 
   const fetchUserProfile = useCallback(async (userId) => {
@@ -93,6 +92,8 @@ export function AuthProvider({ children }) {
     let mounted = true;
 
     const syncSession = async (session) => {
+      const syncId = ++sessionSyncIdRef.current;
+
       if (!session?.user) {
         if (!mounted) return;
         setCurrentUser(null);
@@ -101,12 +102,13 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      const [profileData] = await Promise.all([
+      const [profileData, progressData] = await Promise.all([
         fetchUserProfile(session.user.id),
         fetchUserProgress(session.user.id),
       ]);
 
-      if (!mounted) return;
+      if (!mounted || syncId !== sessionSyncIdRef.current) return;
+      setCloudProgress(progressData || {});
       setCurrentUser(formatSupabaseUser(session.user, profileData));
       setAuthLoading(false);
     };
@@ -123,6 +125,7 @@ export function AuthProvider({ children }) {
 
     return () => {
       mounted = false;
+      sessionSyncIdRef.current += 1;
       subscription.unsubscribe();
     };
   }, [fetchUserProgress, fetchUserProfile]);

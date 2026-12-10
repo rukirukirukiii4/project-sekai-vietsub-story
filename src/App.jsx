@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -10,13 +10,14 @@ import Header from "./components/common/Header";
 import Footer from "./components/common/Footer";
 import WelcomeSplash from "./components/common/WelcomeSplash";
 import AdminRoute from "./components/common/AdminRoute";
-import HomePage from "./pages/HomePage";
-import ReaderPage from "./pages/ReaderPage";
-import AdminPage from "./pages/AdminPage";
-import SideStoryPage from "./pages/SideStoryPage";
-import ProfilePage from "./pages/ProfilePage";
-import NotFoundPage from "./pages/NotFoundPage";
 import ScrollToTopButton from "./components/common/ScrollToTopButton";
+
+const HomePage = lazy(() => import("./pages/HomePage"));
+const ReaderPage = lazy(() => import("./pages/ReaderPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
+const SideStoryPage = lazy(() => import("./pages/SideStoryPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 import { isSupabaseConfigured } from "./lib/supabase";
 
 export default function App() {
@@ -70,29 +71,43 @@ export default function App() {
                   />
 
                   <main className="flex-1 w-full max-w-[1240px] mx-auto px-5 pt-6 pb-16">
-                    <Routes>
-                      <Route
-                        path="/"
-                        element={
-                          <HomePage
-                            selectedUnit={selectedUnit}
-                            onUnitChange={setSelectedUnit}
-                          />
-                        }
-                      />
-                      <Route path="/event/:eventId" element={<ReaderPage />} />
-                      <Route
-                        path="/admin"
-                        element={
-                          <AdminRoute>
-                            <AdminPage />
-                          </AdminRoute>
-                        }
-                      />
-                      <Route path="/side-stories" element={<SideStoryPage />} />
-                      <Route path="/profile" element={<ProfilePage />} />
-                      <Route path="*" element={<NotFoundPage />} />
-                    </Routes>
+                    <Suspense
+                      fallback={
+                        <div className="py-16 text-center text-sm font-bold text-muted">
+                          Đang tải trang...
+                        </div>
+                      }
+                    >
+                      <Routes>
+                        <Route
+                          path="/"
+                          element={
+                            <HomePage
+                              selectedUnit={selectedUnit}
+                              onUnitChange={setSelectedUnit}
+                            />
+                          }
+                        />
+                        <Route
+                          path="/event/:eventId"
+                          element={<ReaderPage />}
+                        />
+                        <Route
+                          path="/admin"
+                          element={
+                            <AdminRoute>
+                              <AdminPage />
+                            </AdminRoute>
+                          }
+                        />
+                        <Route
+                          path="/side-stories"
+                          element={<SideStoryPage />}
+                        />
+                        <Route path="/profile" element={<ProfilePage />} />
+                        <Route path="*" element={<NotFoundPage />} />
+                      </Routes>
+                    </Suspense>
                   </main>
 
                   <Footer />

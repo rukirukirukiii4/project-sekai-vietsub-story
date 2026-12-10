@@ -5,6 +5,7 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
 } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthContext";
@@ -15,10 +16,13 @@ export function NotificationProvider({ children }) {
   const { currentUser } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
+  const fetchIdRef = useRef(0);
 
   const fetchNotifications = useCallback(async () => {
+    const fetchId = ++fetchIdRef.current;
     if (!currentUser?.id) {
       setNotifications([]);
+      setLoadingNotifs(false);
       return;
     }
 
@@ -31,13 +35,13 @@ export function NotificationProvider({ children }) {
         .order("created_at", { ascending: false })
         .limit(30);
 
-      if (!error && data) {
+      if (fetchId === fetchIdRef.current && !error && data) {
         setNotifications(data);
       }
     } catch (err) {
       console.error("Lỗi tải thông báo:", err);
     } finally {
-      setLoadingNotifs(false);
+      if (fetchId === fetchIdRef.current) setLoadingNotifs(false);
     }
   }, [currentUser?.id]);
 
