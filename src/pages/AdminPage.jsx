@@ -7,7 +7,12 @@ import SideStoryBuilder from "../components/admin/SideStoryBuilder";
 
 export default function AdminPage() {
   const navigate = useNavigate();
-  const { dataLoading, isUsingDbEvents, isUsingDbChars, migrateJsonToSupabase } = useData();
+  const {
+    dataLoading,
+    isUsingDbEvents,
+    isUsingDbChars,
+    migrateJsonToSupabase,
+  } = useData();
 
   const [adminTab, setAdminTab] = useState("media"); // "media" | "story" | "side_story"
   const [migrating, setMigrating] = useState(false);
@@ -40,7 +45,7 @@ export default function AdminPage() {
             onClick={() => navigate("/")}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border-[1.5px] border-border bg-surface hover:border-accent hover:text-accent transition"
           >
-            ← Về trang chủ
+            Về trang chủ
           </button>
           <div>
             <h1 className="text-xl font-black flex items-center gap-2">
@@ -78,7 +83,7 @@ export default function AdminPage() {
       </div>
 
       {/* Đồng bộ 1 lần từ JSON lên Supabase nếu DB chưa có dữ liệu */}
-      {!dataLoading &&(!isUsingDbEvents || !isUsingDbChars) && (
+      {!dataLoading && (!isUsingDbEvents || !isUsingDbChars) && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border-[1.5px] border-amber-500/40 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs space-y-0.5">
             <div className="font-extrabold text-amber-700 dark:text-amber-300">
@@ -106,11 +111,11 @@ export default function AdminPage() {
       </div>
 
       <div className={adminTab === "story" ? "block" : "hidden"}>
-        <StoryBuilder />
+        <StoryBuilder isActive={adminTab === "story"} />
       </div>
 
       <div className={adminTab === "side_story" ? "block" : "hidden"}>
-        <StoryBuilder isActive={adminTab === "story"} />
+        <SideStoryBuilder />
       </div>
     </div>
   );

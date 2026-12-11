@@ -1,66 +1,196 @@
 import { useEffect, useRef } from "react";
 import { extractYouTubeId } from "../../utils/helpers";
+import { useLocalStorage } from "../../hooks/useLocalStorage";
+
+let ytApiPromise = null;
+
+function loadYouTubeIframeApi() {
+  if (window.YT?.Player) {
+    return Promise.resolve(window.YT);
+  }
+  if (ytApiPromise) {
+    return ytApiPromise;
+  }
+
+  ytApiPromise = new Promise((resolve) => {
+    const existingScript = document.querySelector(
+      'script[src="https://www.youtube.com/iframe_api"]'
+    );
+    const prevReady = window.onYouTubeIframeAPIReady;
+
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === "function") prevReady();
+      resolve(window.YT);
+    };
+
+    if (!existingScript) {
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      tag.async = true;
+      document.head.appendChild(tag);
+    }
+  });
+
+  return ytApiPromise;
+}
 
 export default function VideoPlayer({
   playing,
   hasPrev,
   hasNext,
+  canAutoNext = false,
   onPrev,
   onNext,
+  onAutoNext,
   onVideoPlay,
 }) {
   const videoId = playing ? extractYouTubeId(playing.youtube) : null;
-  const iframeRef = useRef(null);
-  const ytReadyRef = useRef(false);
+  const [autoNext, setAutoNext] = useLocalStorage(
+    "sekai_autoplay_next_v1",
+    true
+  );
+
+  const playerHostRef = useRef(null);
+  const playerRef = useRef(null);
+  const playerReadyRef = useRef(false);
+  const activeKeyRef = useRef(null);
+  const pendingLoadRef = useRef(null);
+  const hasEndedRef = useRef(false);
+
+  const autoNextRef = useRef(autoNext);
+  const canAutoNextRef = useRef(canAutoNext);
+  const onVideoPlayRef = useRef(onVideoPlay);
+  const onAutoNextRef = useRef(onAutoNext);
 
   useEffect(() => {
-    ytReadyRef.current = false;
-    if (!videoId) return;
+    autoNextRef.current = autoNext;
+  }, [autoNext]);
 
-    const handleMessage = (e) => {
-      if (e.origin !== "https://www.youtube.com") return;
-      if (
-        iframeRef.current?.contentWindow &&
-        e.source !== iframeRef.current.contentWindow
-      ) {
-        return;
-      }
+  useEffect(() => {
+    canAutoNextRef.current = canAutoNext;
+  }, [canAutoNext]);
 
+  useEffect(() => {
+    onVideoPlayRef.current = onVideoPlay;
+  }, [onVideoPlay]);
+
+  useEffect(() => {
+    onAutoNextRef.current = onAutoNext;
+  }, [onAutoNext]);
+
+  const destroyPlayer = () => {
+    playerReadyRef.current = false;
+    activeKeyRef.current = null;
+    pendingLoadRef.current = null;
+
+    if (playerRef.current) {
       try {
-        const data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-        if (data?.event === "onReady" || data?.event === "initialDelivery") {
-          ytReadyRef.current = true;
-        }
-        if (
-          (data?.event === "infoDelivery" && data?.info?.playerState === 1) ||
-          (data?.event === "onStateChange" && data?.info === 1)
-        ) {
-          onVideoPlay?.();
-        }
+        playerRef.current.destroy();
       } catch {
-        // Bỏ qua message không phải JSON
+        // Bỏ qua lỗi khi dọn dẹp iframe đã bị gỡ
       }
+      playerRef.current = null;
+    }
+
+    if (playerHostRef.current) {
+      playerHostRef.current.innerHTML = "";
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      destroyPlayer();
     };
+  }, []);
 
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, [videoId, onVideoPlay]);
+  useEffect(() => {
+    hasEndedRef.current = false;
 
-  const sendListening = () => {
-    iframeRef.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: "listening", id: videoId }),
-      "https://www.youtube.com"
-    );
-  };
+    if (!videoId) {
+      destroyPlayer();
+      return;
+    }
 
-  const handleIframeLoad = () => {
-    sendListening();
-    setTimeout(() => {
-      if (!ytReadyRef.current) {
-        sendListening();
+    const wantAutoPlay = Boolean(playing?.autoPlay);
+    const playKey = playing?.key || videoId;
+    pendingLoadRef.current = { videoId, autoPlay: wantAutoPlay, key: playKey };
+
+    // Tái sử dụng player sẵn có để không reload iframe và giữ quyền autoplay
+    if (playerRef.current) {
+      if (playerReadyRef.current && activeKeyRef.current !== playKey) {
+        activeKeyRef.current = playKey;
+        if (wantAutoPlay) {
+          playerRef.current.loadVideoById(videoId);
+        } else {
+          playerRef.current.cueVideoById(videoId);
+        }
       }
-    }, 500);
-  };
+      return;
+    }
+
+    let cancelled = false;
+
+    loadYouTubeIframeApi().then((YT) => {
+      if (cancelled || !playerHostRef.current || playerRef.current) return;
+
+      const mountNode = document.createElement("div");
+      mountNode.className = "w-full h-full";
+      playerHostRef.current.innerHTML = "";
+      playerHostRef.current.appendChild(mountNode);
+
+      const initial = pendingLoadRef.current || {
+        videoId,
+        autoPlay: wantAutoPlay,
+        key: playKey,
+      };
+      activeKeyRef.current = initial.key;
+
+      playerRef.current = new YT.Player(mountNode, {
+        width: "100%",
+        height: "100%",
+        videoId: initial.videoId,
+        playerVars: {
+          rel: 0,
+          autoplay: initial.autoPlay ? 1 : 0,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (event) => {
+            if (cancelled) return;
+            playerReadyRef.current = true;
+
+            const latest = pendingLoadRef.current;
+            if (latest && latest.key !== initial.key) {
+              activeKeyRef.current = latest.key;
+              if (latest.autoPlay) {
+                event.target.loadVideoById(latest.videoId);
+              } else {
+                event.target.cueVideoById(latest.videoId);
+              }
+            }
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING) {
+              hasEndedRef.current = false;
+              onVideoPlayRef.current?.();
+            } else if (
+              event.data === YT.PlayerState.ENDED &&
+              !hasEndedRef.current
+            ) {
+              hasEndedRef.current = true;
+              if (autoNextRef.current && canAutoNextRef.current) {
+                onAutoNextRef.current?.();
+              }
+            }
+          },
+        },
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [videoId, playing?.key, playing?.autoPlay]);
 
   const creditItems = playing?.credits
     ? [
@@ -75,19 +205,12 @@ export default function VideoPlayer({
   return (
     <section className="bg-surface border-[1.5px] border-border rounded-[14px] sekai-shadow overflow-hidden">
       <div className="relative w-full aspect-video bg-slate-900 grid place-items-center">
-        {videoId ? (
-          <iframe
-            key={videoId}
-            ref={iframeRef}
-            onLoad={handleIframeLoad}
-            src={`https://www.youtube.com/embed/${videoId}?rel=0&enablejsapi=1`}
-            title={playing?.title || "YouTube Video"}
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-            className="w-full h-full border-0"
-          />
-        ) : (
+        <div
+          ref={playerHostRef}
+          className={videoId ? "w-full h-full" : "hidden"}
+        />
+
+        {!videoId && (
           <div className="text-center text-slate-300 p-6 max-w-md">
             <strong className="block text-base text-white">
               Video đang được cập nhật
@@ -112,15 +235,27 @@ export default function VideoPlayer({
                   href={`https://www.youtube.com/watch?v=${videoId}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => onVideoPlay?.()}
+                  onClick={() => onVideoPlayRef.current?.()}
                   className="px-3 py-1.5 rounded-lg text-[12.5px] font-bold border-[1.5px] border-border bg-surface-alt hover:border-accent hover:text-accent transition"
                 >
-                  Mở trên YouTube ↗
+                  Mở trên YouTube
                 </a>
               )}
 
               {playing.type === "chapter" && (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => setAutoNext((prev) => !prev)}
+                    className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border-[1.5px] transition ${
+                      autoNext
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-border bg-surface-alt text-muted hover:border-accent"
+                    }`}
+                  >
+                    {autoNext ? "Tự chuyển tập: Bật" : "Tự chuyển tập: Tắt"}
+                  </button>
+
                   <button
                     type="button"
                     disabled={!hasPrev}
@@ -129,6 +264,7 @@ export default function VideoPlayer({
                   >
                     ◀ Tập trước
                   </button>
+
                   <button
                     type="button"
                     disabled={!hasNext}

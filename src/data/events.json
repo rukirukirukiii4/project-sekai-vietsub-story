@@ -9,7 +9,7 @@
     "keyStory": true,
     "date": "2020",
     "banner": "https://res.cloudinary.com/logocollection/image/upload/v1795573222/ln_main_zt3uqj.png",
-    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573249/bg_ln_g0ywhf.png", 
+    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573249/bg_ln_g0ywhf.png",
     "logo": "https://res.cloudinary.com/logocollection/image/upload/v1795573294/ln_main_logo_ndn2br.png",
     "summary": "Bốn người bạn thuở nhỏ - Ichika, Saki, Honami và Shiho - từng luôn bên nhau, cho đến khi một vài hiểu lầm xuất hiện khiến họ dần trở nên xa cách. Nhiều năm sau, Saki đã trở lại trường học sau một thời gian dài nằm viện và mong muốn cả nhóm có thể sum vầy như trước. Dù mỗi người vẫn mang trong lòng những tổn thương chưa lành, họ dần đối mặt với cảm xúc thật của mình và tìm lại sợi dây gắn kết đã mất. Một lần nữa, âm nhạc lại vang lên - họ cùng nhau thành lập nên Leo/need, như một minh chứng cho tình bạn không bao giờ tan biến.",
     "chapters": [
@@ -231,7 +231,7 @@
     "jpTitle": "ワンダーランズ×ショウタイムメインストーリー",
     "unit": "wxs",
     "type": "main",
-    "keyStory": true, 
+    "keyStory": true,
     "date": "2020",
     "banner": "https://res.cloudinary.com/logocollection/image/upload/v1795573226/wxs_main_w5nwty.png",
     "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573254/bg_wxs_jtmdlu.png",
@@ -309,7 +309,7 @@
     "date": "2020",
     "keyStory": true,
     "banner": "https://res.cloudinary.com/logocollection/image/upload/v1795573222/25_main_ptuyek.png",
-    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573248/bg_25_bychkg.png", 
+    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573248/bg_25_bychkg.png",
     "logo": "https://res.cloudinary.com/logocollection/image/upload/v1795573293/25_main_logo_askiwv.png",
     "summary": "Câu chuyện của 25ji, Nightcord de. xoay quanh bốn người bạn - Kanade, Mafuyu, Ena và Mizuki - những người mang trong mình những nỗi cô đơn và tổn thương khác nhau. Họ gặp nhau qua một ứng dụng mang tên Nightcord, nơi họ cùng nhau sáng tác nhạc vào “25 giờ”. Trong quá trình làm nhạc, cả bốn dần bộc lộ những mặt tối sâu kín của bản thân và học cách đối diện với chúng. Câu chuyện là hành trình họ dùng âm nhạc để kết nối, để cứu rỗi nhau, và cũng để tìm lại chính mình trong một thế giới đầy cô đơn và tuyệt vọng.",
     "chapters": [
@@ -384,7 +384,7 @@
     "date": "2020",
     "keyStory": false,
     "banner": "https://res.cloudinary.com/logocollection/image/upload/v1795573224/vs_main_tfhnjg.png",
-    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573253/bg_vs_e4tpir.png", 
+    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573253/bg_vs_e4tpir.png",
     "logo": "https://res.cloudinary.com/logocollection/image/upload/v1795573298/vs_main_logo_ymyibf.png",
     "summary": "Main Story từ góc nhìn của các VIRTUAL SINGER",
     "chapters": [
@@ -451,7 +451,6 @@
       }
     ]
   },
-
   {
     "id": "1",
     "number": "Event #1",
@@ -462,7 +461,7 @@
     "date": "2020",
     "keyStory": true,
     "banner": "https://res.cloudinary.com/logocollection/image/upload/v1795573222/ev1_banner_y3dr4d.png",
-    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573248/bg_ev1_rrsxbl.png", 
+    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795573248/bg_ev1_rrsxbl.png",
     "logo": "https://res.cloudinary.com/logocollection/image/upload/v1795573360/1_ldhjrb.png",
     "summary": "Sau khi thành lập band nhạc cùng với ba người bạn thuở nhỏ, mỗi ngày của Saki đều tràn ngập niềm hạnh phúc. Cho đến một ngày, cô bắt gặp tấm áp phích về một sự kiện tại đài thiên văn và quyết định lên kế hoạch để cả nhóm cùng tham dự...",
     "chapters": [
@@ -522,7 +521,7 @@
       }
     ]
   },
-    {
+  {
     "id": "2",
     "number": "Event #2",
     "title": "Marionette bị cầm tù",
@@ -532,7 +531,7 @@
     "date": "2020",
     "keyStory": true,
     "banner": "https://res.cloudinary.com/logocollection/image/upload/v1795594003/ev2_banner_loshqs.png",
-    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795594326/bg_ev2_bu03gq.png", 
+    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795594326/bg_ev2_bu03gq.png",
     "logo": "https://res.cloudinary.com/logocollection/image/upload/v1795573361/2_barkpx.png",
     "summary": "Để thực hiện \"lời hứa\" với Mafuyu, Kanade khao khát muốn được biết về Mafuyu nhiều hơn nữa. Chính vào lúc ấy, tại buổi triển lãm búp bê mà cả bốn thành viên trong nhóm cùng tới xem, một sự cố lạ đã xảy ra với Mafuyu...",
     "chapters": [
@@ -593,18 +592,18 @@
     ]
   },
   {
-    "id":"3",
-    "number":"Event #3",
-    "title":"Toàn lực! Wonder Halloween!",
-    "jp_title":"全力！ワンダーハロウィン！",
-    "unit":"wxs",
-    "type":"event",
-    "key_story": "true",
-    "date":"2020",
-    "banner":"https://res.cloudinary.com/logocollection/image/upload/v1795975168/ev3_banner_fljbvt.png",
-    "bg_image":"https://res.cloudinary.com/logocollection/image/upload/v1795975708/bg_ev3_gcrhfw.png",
-    "logo":"https://res.cloudinary.com/logocollection/image/upload/v1795573363/3_yofkjy.png",
-    "summary":"Với quyết tâm giành chiến thắng tại Show Contest do Phoenix Wonderland tổ chức, nhóm của Tsukasa bắt đầu xây dựng một vở kịch mang đậm màu sắc Halloween.\nThế nhưng, từ sau một sự cố bất ngờ, biểu hiện của Rui bỗng trở nên...?",
+    "id": "3",
+    "number": "Event #3",
+    "title": "Toàn lực! Wonder Halloween!",
+    "jpTitle": "全力！ワンダーハロウィン！",
+    "unit": "wxs",
+    "type": "event",
+    "keyStory": true,
+    "date": "2020",
+    "banner": "https://res.cloudinary.com/logocollection/image/upload/v1795975168/ev3_banner_fljbvt.png",
+    "bgImage": "https://res.cloudinary.com/logocollection/image/upload/v1795975708/bg_ev3_gcrhfw.png",
+    "logo": "https://res.cloudinary.com/logocollection/image/upload/v1795573363/3_yofkjy.png",
+    "summary": "Với quyết tâm giành chiến thắng tại Show Contest do Phoenix Wonderland tổ chức, nhóm của Tsukasa bắt đầu xây dựng một vở kịch mang đậm màu sắc Halloween.\nThế nhưng, từ sau một sự cố bất ngờ, biểu hiện của Rui bỗng trở nên...?",
     "chapters": [
       { "ep": 1, "title": "Cuộc sống thường nhật mới", "youtube": "https://youtu.be/UnLVyPCDzu8" },
       { "ep": 2, "title": "Show Contest!", "youtube": "https://youtu.be/tb_vXsCk9Gc" },

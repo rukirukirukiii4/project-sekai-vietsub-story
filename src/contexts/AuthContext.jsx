@@ -48,6 +48,7 @@ export function AuthProvider({ children }) {
     {}
   );
   const sessionSyncIdRef = useRef(0);
+  const cloudProgressRef = useRef({});
 
   const fetchUserProgress = useCallback(async (userId) => {
     if (!userId) return {};
@@ -96,6 +97,7 @@ export function AuthProvider({ children }) {
 
       if (!session?.user) {
         if (!mounted) return;
+        cloudProgressRef.current = {};
         setCurrentUser(null);
         setCloudProgress({});
         setAuthLoading(false);
@@ -108,7 +110,9 @@ export function AuthProvider({ children }) {
       ]);
 
       if (!mounted || syncId !== sessionSyncIdRef.current) return;
-      setCloudProgress(progressData || {});
+      const nextProgress = progressData || {};
+      cloudProgressRef.current = nextProgress;
+      setCloudProgress(nextProgress);
       setCurrentUser(formatSupabaseUser(session.user, profileData));
       setAuthLoading(false);
     };
@@ -146,11 +150,11 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     window.google?.accounts?.id?.disableAutoSelect?.();
     await supabase.auth.signOut();
+    cloudProgressRef.current = {};
     setCurrentUser(null);
     setCloudProgress({});
   };
 
-  // Cập nhật thông tin trang cá nhân lên Supabase
   const updateProfile = useCallback(
     async (updates) => {
       if (!currentUser) {
@@ -228,22 +232,17 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      let alreadyWatched = false;
-      setCloudProgress((prev) => {
-        if (prev[eventId]?.[epIndex]) {
-          alreadyWatched = true;
-          return prev;
-        }
-        return {
-          ...prev,
-          [eventId]: {
-            ...(prev[eventId] || {}),
-            [epIndex]: true,
-          },
-        };
-      });
+      if (cloudProgressRef.current[eventId]?.[epIndex]) return;
 
-      if (alreadyWatched) return;
+      const nextMap = {
+        ...cloudProgressRef.current,
+        [eventId]: {
+          ...(cloudProgressRef.current[eventId] || {}),
+          [epIndex]: true,
+        },
+      };
+      cloudProgressRef.current = nextMap;
+      setCloudProgress(nextMap);
 
       const { error } = await supabase.from("reading_progress").upsert(
         {

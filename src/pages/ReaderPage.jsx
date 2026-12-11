@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { UNITS } from "../constants/units";
+import { getStoryBadge } from "../constants/storyFilters";
 import {
   setDynamicAccent,
-  formatEpisodeTag,
   resolveImageUrl,
+  formatEpisodeTag,
+  extractYouTubeId,
 } from "../utils/helpers";
 import { useAuth } from "../contexts/AuthContext";
 import { useData } from "../contexts/DataContext";
@@ -13,272 +15,262 @@ import VideoPlayer from "../components/reader/VideoPlayer";
 import ChapterList from "../components/reader/ChapterList";
 import GachaCardItem from "../components/reader/GachaCardItem";
 
-function getChapterCredits(chapter, fallbackEventCredits) {
-  const chCre = chapter?.credits || {};
-  const hasChCre = Object.values(chCre).some((v) => v && String(v).trim());
-  return hasChCre ? chCre : fallbackEventCredits || {};
+function getChapterCredits(ch, event) {
+  const chCredits = ch?.credits || {};
+  const hasChapterCredits = Object.values(chCredits).some(
+    (v) => v && String(v).trim()
+  );
+  return hasChapterCredits ? chCredits : event?.credits || {};
 }
 
 export default function ReaderPage() {
   const { eventId } = useParams();
   const navigate = useNavigate();
-  const { markChapterWatched, getEventProgress } = useAuth();
-  const { events: eventsData, dataLoading } = useData();
+  const { events, dataLoading } = useData();
+  const { getEventProgress, markChapterWatched } = useAuth();
   const { stopBgm } = useBgm();
 
-  const event = eventsData.find((ev) => ev.id === eventId);
-  const storyLabel =
-    event?.type?.toLowerCase() === "main"
-      ? "MAIN STORY"
-      : event?.keyStory || event?.type?.toLowerCase() === "key"
-      ? "KEY STORY"
-      : "EVENT STORY";
+  const event = useMemo(
+    () => events.find((e) => e.id === eventId) || null,
+    [events, eventId]
+  );
 
   const [playing, setPlaying] = useState(null);
-  const initializedEventIdRef = useRef(null);
 
   useEffect(() => {
     stopBgm();
   }, [stopBgm]);
 
+  const unitInfo = event ? UNITS[event.unit] || UNITS.all : UNITS.all;
+
   useEffect(() => {
-    if (!event) return;
-
-    const unitInfo = UNITS[event.unit] || UNITS.all;
-    setDynamicAccent(unitInfo.color);
-
-    // Chỉ khởi tạo về tập đầu tiên khi mở sang Event mới (không bị reset khi đang đọc mà đăng nhập)
-    if (initializedEventIdRef.current === event.id) return;
-    initializedEventIdRef.current = event.id;
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
-
-    if (event.chapters && event.chapters.length > 0) {
-      const ch = event.chapters[0];
-      setPlaying({
-        key: `${event.id}__ep_0`,
-        type: "chapter",
-        badge: `${storyLabel} • ${formatEpisodeTag(ch.ep, 0)}`,
-        title: ch.title,
-        youtube: ch.youtube,
-        credits: getChapterCredits(ch, event.credits),
-        epIndex: 0,
-      });
-    } else {
-      setPlaying(null);
+    if (unitInfo?.color) {
+      setDynamicAccent(unitInfo.color);
     }
-  }, [event, storyLabel]);
+  }, [unitInfo?.color]);
 
-  // Tự động đánh dấu tập đang phát là đã xem khi người dùng bấm Play video hoặc Mở trên YouTube
+  // Khởi tạo tập đầu tiên khi vào truyện hoặc đổi eventId
+  useEffect(() => {
+    if (!event || !event.chapters || event.chapters.length === 0) {
+      setPlaying(null);
+      return;
+    }
+
+    const firstChapter = event.chapters[0];
+    const badgeInfo = getStoryBadge(event, unitInfo.color);
+
+    setPlaying({
+      key: `${event.id}__ep_0`,
+      type: "chapter",
+      epIndex: 0,
+      badge: `${badgeInfo.text.toUpperCase()} • ${formatEpisodeTag(
+        firstChapter.ep,
+        0
+      )}`,
+      title: firstChapter.title || "Tập 1",
+      youtube: firstChapter.youtube || "",
+      credits: getChapterCredits(firstChapter, event),
+      autoPlay: false,
+    });
+  }, [event?.id]);
+
+  const handleSelectChapter = useCallback(
+    (idx, autoPlay = true) => {
+      if (!event?.chapters?.[idx]) return;
+      const ch = event.chapters[idx];
+      const badgeInfo = getStoryBadge(event, unitInfo.color);
+
+      setPlaying({
+        key: `${event.id}__ep_${idx}`,
+        type: "chapter",
+        epIndex: idx,
+        badge: `${badgeInfo.text.toUpperCase()} • ${formatEpisodeTag(
+          ch.ep,
+          idx
+        )}`,
+        title: ch.title || `Tập ${idx + 1}`,
+        youtube: ch.youtube || "",
+        credits: getChapterCredits(ch, event),
+        autoPlay,
+      });
+    },
+    [event, unitInfo.color]
+  );
+
+  const handleSelectSideStory = useCallback(
+    (cardIndex, part) => {
+      if (!event?.cards?.[cardIndex]) return;
+      const card = event.cards[cardIndex];
+      const url = part === 1 ? card.sideStory1 : card.sideStory2;
+      if (!extractYouTubeId(url)) return;
+
+      setPlaying({
+        key: `${event.id}__card_${cardIndex}_ss${part}`,
+        type: "side_story",
+        epIndex: null,
+        badge: `SIDE STORY ${part} • ${card.character}`,
+        title: `${card.character} - ${card.title}`,
+        youtube: url,
+        credits: null,
+        autoPlay: true,
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [event]
+  );
+
   const handleVideoPlay = useCallback(() => {
-    if (
-      event?.id &&
-      playing?.type === "chapter" &&
-      playing.epIndex !== null &&
-      playing.epIndex !== undefined
-    ) {
+    if (!event || playing?.type !== "chapter") return;
+    if (playing.epIndex !== null && playing.epIndex !== undefined) {
       markChapterWatched(event.id, playing.epIndex);
     }
-  }, [event?.id, playing?.type, playing?.epIndex, markChapterWatched]);
+  }, [event, playing, markChapterWatched]);
 
-  if (dataLoading && !event) {
+  // Tìm tập tiếp theo có video hợp lệ để tự động chuyển khi hết tập hiện tại
+  const nextPlayableIndex = useMemo(() => {
+    if (!event?.chapters || playing?.type !== "chapter") return -1;
+    for (let i = playing.epIndex + 1; i < event.chapters.length; i += 1) {
+      if (extractYouTubeId(event.chapters[i]?.youtube)) {
+        return i;
+      }
+    }
+    return -1;
+  }, [event, playing]);
+
+  const hasPrev =
+    playing?.type === "chapter" &&
+    playing.epIndex !== null &&
+    playing.epIndex > 0;
+
+  const hasNext =
+    playing?.type === "chapter" &&
+    playing.epIndex !== null &&
+    playing.epIndex < (event?.chapters?.length || 0) - 1;
+
+  if (!event && dataLoading) {
     return (
       <div className="py-16 text-center text-sm font-bold text-muted">
-        Đang tải dữ liệu Story...
+        Đang tải dữ liệu truyện...
       </div>
     );
   }
 
   if (!event) {
     return (
-      <div className="text-center py-12 px-5 bg-surface border-[1.5px] border-dashed border-border rounded-[14px]">
-        <p className="text-muted mb-4">Không tìm thấy Event này.</p>
+      <div className="max-w-md mx-auto my-12 p-8 rounded-2xl bg-surface border-[1.5px] border-dashed border-border text-center sekai-shadow space-y-4">
+        <h1 className="text-lg font-black">Không tìm thấy Story này</h1>
+        <p className="text-xs text-muted">
+          Story bạn đang tìm không tồn tại hoặc đã bị xóa.
+        </p>
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="px-4 py-2 rounded-full text-sm font-semibold bg-accent text-white"
+          className="px-5 py-2.5 rounded-full text-xs font-extrabold bg-accent text-white"
         >
-          ← Quay lại trang chủ
+          Quay lại trang chủ
         </button>
       </div>
     );
   }
 
-  const unitInfo = UNITS[event.unit] || UNITS.all;
-  const { watchedChapters, percent } = getEventProgress(event);
-
-  const handleSelectChapter = (epIdx) => {
-    const ch = event.chapters[epIdx];
-    if (!ch) return;
-    setPlaying({
-      key: `${event.id}__ep_${epIdx}`,
-      type: "chapter",
-      badge: `${storyLabel} • ${formatEpisodeTag(ch.ep, epIdx)}`,
-      title: ch.title,
-      youtube: ch.youtube,
-      credits: getChapterCredits(ch, event.credits),
-      epIndex: epIdx,
-    });
-    // markChapterWatched(event.id, epIdx);
-
-    if (window.innerWidth < 920) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
-
-  const handleSelectSideStory = (cardIdx, part) => {
-    const card = event.cards[cardIdx];
-    if (!card) return;
-    setPlaying({
-      key: `${event.id}__card_${cardIdx}_ss${part}`,
-      type: "side",
-      badge: `SIDE STORY ${part} • ${card.character}`,
-      title: `${card.title} (Phần ${part})`,
-      youtube: part === 1 ? card.sideStory1 : card.sideStory2,
-      credits: null,
-      epIndex: null,
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const hasPrev = playing?.type === "chapter" && playing.epIndex > 0;
-  const hasNext =
-    playing?.type === "chapter" && playing.epIndex < event.chapters.length - 1;
+  const progress = getEventProgress(event);
+  const badge = getStoryBadge(event, unitInfo.color);
+  const coverBg = resolveImageUrl(event.bgImage || event.banner);
 
   return (
-    <>
-      <div className="mb-4 flex items-center justify-between gap-3 flex-wrap">
-        <button
-          type="button"
-          onClick={() => navigate("/")}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold border-[1.5px] border-border bg-surface hover:border-accent hover:text-accent transition sekai-shadow"
-        >
-          <span className="w-5 h-5 rounded-full bg-[var(--accent-soft)] text-accent inline-flex items-center justify-center text-xs">
-            ←
-          </span>
-          <span>Quay lại chọn truyện</span>
-        </button>
-
-        <div className="px-3.5 py-1.5 rounded-full bg-surface border-[1.5px] border-border text-xs font-extrabold flex items-center gap-2">
-          <span className="text-muted">Tiến độ:</span>
-          <span className="text-accent">{percent}%</span>
-        </div>
-      </div>
-
-      {/* Header Event phong cách Sekai có nền banner mờ */}
-      <section className="relative overflow-hidden bg-surface border-[1.5px] border-border border-l-[6px] border-l-accent rounded-[16px] p-4 md:p-6 mb-5 sekai-shadow">
-        {(event.bgImage || event.banner) && (
-          <>
-            <div
-              className="absolute inset-0 bg-cover bg-center opacity-20 dark:opacity-25 pointer-events-none"
-              style={{
-                backgroundImage: `url("${resolveImageUrl(
-                  event.bgImage || event.banner
-                )}")`,
-              }}
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[var(--surface)] via-[var(--surface)]/90 to-[var(--surface)]/55 pointer-events-none" />
-          </>
+    <div className="space-y-5">
+      {/* Thanh thông tin đầu trang */}
+      <section className="relative rounded-[16px] bg-surface border-[1.5px] border-border sekai-shadow overflow-hidden">
+        {coverBg && (
+          <div
+            className="absolute inset-0 bg-cover bg-center opacity-20 pointer-events-none"
+            style={{ backgroundImage: `url("${coverBg}")` }}
+          />
         )}
-
-        <div className="relative z-10">
-          <div className="flex items-center gap-2 flex-wrap mb-2.5">
-            {unitInfo.logo ? (
-              <div className="bg-slate-100 dark:bg-white/95 px-2.5 py-1 rounded-lg flex items-center shadow-xs">
-                <img
-                  src={resolveImageUrl(unitInfo.logo)}
-                  alt={unitInfo.name}
-                  className="h-6 w-auto max-w-[120px] object-contain"
-                />
-              </div>
-            ) : (
-              <span
-                className="px-2.5 py-1 text-[11px] font-extrabold text-white rounded-md"
-                style={{ backgroundColor: unitInfo.color }}
+        <div className="relative z-10 p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[var(--surface)] via-[var(--surface)]/92 to-[var(--surface)]/75">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="px-3.5 py-1.5 rounded-full text-xs font-bold border-[1.5px] border-border bg-surface hover:border-accent hover:text-accent transition"
               >
-                {event.unit === "mixed" ? "Mixed Event" : unitInfo.name}
-              </span>
-            )}
+                Quay lại
+              </button>
 
-            <span
-              className="sekai-ribbon pl-2.5 pr-4 py-1 text-[11px] font-extrabold text-white"
-              style={{
-                backgroundColor:
-                  event.keyStory || event.type === "main"
-                    ? unitInfo.color
-                    : "#475569",
-              }}
-            >
-              {event.type?.toLowerCase() === "main"
-                ? "★ MAIN STORY"
-                : event.keyStory
-                ? "✦ KEY STORY"
-                : storyLabel}
-            </span>
+              <span
+                className="px-2.5 py-1 rounded-md text-[11px] font-extrabold text-white"
+                style={{ backgroundColor: badge.bg }}
+              >
+                {badge.text}
+              </span>
 
-            {event.number && (
-              <span className="px-2.5 py-1 text-[11px] font-bold text-white bg-slate-900/75 rounded-md">
-                {event.number}
-              </span>
-            )}
-            {event.date && (
-              <span className="text-xs text-muted font-semibold">
-                {event.date}
-              </span>
+              {event.number && (
+                <span className="text-xs font-bold text-muted">
+                  {event.number}
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-lg sm:text-2xl font-black leading-tight">
+              {event.title}
+            </h1>
+            {event.jpTitle && (
+              <p className="text-xs text-muted font-semibold">{event.jpTitle}</p>
             )}
           </div>
 
-          <h1 className="text-[22px] md:text-[26px] font-black mb-1">
-            {event.title}
-          </h1>
-          {event.jpTitle && (
-            <p className="text-[13px] text-muted font-medium mb-2">
-              {event.jpTitle}
-            </p>
-          )}
-          {event.summary && (
-            <p className="text-sm text-muted leading-relaxed max-w-4xl">
-              {event.summary}
-            </p>
+          {event.logo && (
+            <img
+              src={resolveImageUrl(event.logo)}
+              alt={event.title}
+              className="h-14 sm:h-16 w-auto max-w-[220px] object-contain shrink-0 self-start sm:self-center"
+            />
           )}
         </div>
       </section>
 
-      {/* Layout 2 cột */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.75fr_1fr] gap-5 items-start">
-        <div className="flex flex-col gap-5">
+      {/* Bố cục 2 cột: Video + Chapter bên trái | Thẻ Event bên phải */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 items-start">
+        <div className="space-y-5 min-w-0">
           <VideoPlayer
             playing={playing}
             hasPrev={hasPrev}
             hasNext={hasNext}
-            onPrev={() => handleSelectChapter(playing.epIndex - 1)}
-            onNext={() => handleSelectChapter(playing.epIndex + 1)}
+            canAutoNext={nextPlayableIndex !== -1}
+            onPrev={() => handleSelectChapter(playing.epIndex - 1, true)}
+            onNext={() => handleSelectChapter(playing.epIndex + 1, true)}
+            onAutoNext={() => {
+              if (nextPlayableIndex !== -1) {
+                handleSelectChapter(nextPlayableIndex, true);
+              }
+            }}
             onVideoPlay={handleVideoPlay}
           />
 
           <ChapterList
             eventId={event.id}
-            chapters={event.chapters}
-            playingKey={playing?.key}
-            watchedChapters={watchedChapters}
-            percent={percent}
-            onSelectChapter={handleSelectChapter}
+            chapters={event.chapters || []}
+            playingKey={playing?.key || ""}
+            watchedChapters={progress.watchedChapters}
+            percent={progress.percent}
+            onSelectChapter={(idx) => handleSelectChapter(idx, true)}
           />
         </div>
 
-        <aside className="bg-surface border-[1.5px] border-border rounded-[16px] sekai-shadow overflow-hidden">
-          <div className="px-4 py-3 border-b-[1.5px] border-border bg-surface-alt flex items-center justify-between font-extrabold text-sm">
-            <span>Thẻ Event & Side Story</span>
-            <span className="text-xs text-muted font-semibold">
+        <aside className="bg-surface border-[1.5px] border-border rounded-[14px] sekai-shadow overflow-hidden">
+          <div className="px-4 py-3 border-b-[1.5px] border-border bg-surface-alt flex items-center justify-between">
+            <h2 className="text-sm font-extrabold">Thẻ Event & Side Story</h2>
+            <span className="text-xs font-bold text-muted">
               {event.cards?.length || 0} thẻ
             </span>
           </div>
 
-          <div className="p-3 flex flex-col gap-3.5">
+          <div className="p-3 space-y-3">
             {!event.cards || event.cards.length === 0 ? (
-              <div className="text-center py-8 text-sm text-muted">
-                Chưa có thông tin thẻ cho event này.
-              </div>
+              <p className="text-xs text-muted text-center py-6">
+                Chưa có dữ liệu thẻ cho Story này.
+              </p>
             ) : (
               event.cards.map((card, idx) => (
                 <GachaCardItem
@@ -286,7 +278,7 @@ export default function ReaderPage() {
                   eventId={event.id}
                   card={card}
                   cardIndex={idx}
-                  playingKey={playing?.key}
+                  playingKey={playing?.key || ""}
                   onSelectSideStory={handleSelectSideStory}
                 />
               ))
@@ -294,6 +286,6 @@ export default function ReaderPage() {
           </div>
         </aside>
       </div>
-    </>
+    </div>
   );
 }
