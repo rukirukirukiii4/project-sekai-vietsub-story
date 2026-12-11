@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { resolveThumbUrl } from "../../utils/helpers";
 import {
   getCachedFolder,
   fetchCloudinaryFolder,
   uploadToCloudinary,
 } from "../../lib/cloudinary";
-import { resolveImageUrl, resolveThumbUrl } from "../../utils/helpers";
 
 export default function CloudinaryImageField({
   label,
@@ -24,6 +24,7 @@ export default function CloudinaryImageField({
   );
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
@@ -41,7 +42,22 @@ export default function CloudinaryImageField({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
-  
+
+  const loadImages = async ({ force = false, cursor = "" } = {}) => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await fetchCloudinaryFolder(folder, { force, cursor });
+      setItems(data.items);
+      setNextCursor(data.nextCursor);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Tự động tải thêm ảnh khi cuộn xuống gần đáy dropdown
   useEffect(() => {
     if (!isOpen || !nextCursor || search.trim()) return;
     const target = dropdownMoreRef.current;
@@ -60,20 +76,6 @@ export default function CloudinaryImageField({
     return () => observer.disconnect();
   }, [isOpen, nextCursor, search, loading]);
 
-  const loadImages = async ({ force = false, cursor = "" } = {}) => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchCloudinaryFolder(folder, { force, cursor });
-      setItems(data.items);
-      setNextCursor(data.nextCursor);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleToggleDropdown = () => {
     const nextOpen = !isOpen;
     setIsOpen(nextOpen);
@@ -83,28 +85,51 @@ export default function CloudinaryImageField({
     }
   };
 
+  // Hỗ trợ chọn nhiều ảnh cùng lúc để upload thẳng vào thư mục tương ứng
   const handleQuickUpload = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []).filter((f) =>
+      f.type.startsWith("image/")
+    );
     e.target.value = "";
-    if (!file) return;
+    if (files.length === 0) return;
 
     setUploading(true);
     setError("");
-    try {
-      const uploaded = await uploadToCloudinary(file, folder);
+    setUploadProgress({ done: 0, total: files.length });
+
+    const uploadedItems = [];
+    const errors = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      try {
+        const uploaded = await uploadToCloudinary(file, folder);
+        uploadedItems.push(uploaded);
+      } catch (err) {
+        errors.push(`${file.name}: ${err.message}`);
+      }
+      setUploadProgress({ done: i + 1, total: files.length });
+    }
+
+    if (uploadedItems.length > 0) {
       const cached = getCachedFolder(folder);
       if (cached) {
-        setItems(cached.items);
+        setItems([...cached.items]);
       } else {
-        setItems((prev) => [uploaded, ...prev]);
+        setItems((prev) => [...uploadedItems.reverse(), ...prev]);
       }
-      onChange(uploaded.secure_url);
-      setIsOpen(false);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setUploading(false);
+
+      // Nếu chỉ up đúng 1 ảnh -> tự điền luôn vào ô và đóng dropdown
+      if (files.length === 1 && uploadedItems.length === 1 && errors.length === 0) {
+        onChange(uploadedItems[0].secure_url);
+        setIsOpen(false);
+      }
     }
+
+    if (errors.length > 0) {
+      setError(errors.join(" | "));
+    }
+    setUploading(false);
   };
 
   const filteredItems = useMemo(() => {
@@ -170,15 +195,19 @@ export default function CloudinaryImageField({
                 className={`px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-accent text-white cursor-pointer hover:brightness-105 transition ${
                   uploading ? "opacity-60 pointer-events-none" : ""
                 }`}
+                title={`Chọn 1 hoặc nhiều ảnh để upload vào ${folder}`}
               >
                 <input
                   type="file"
+                  multiple
                   accept="image/*"
                   className="hidden"
                   disabled={uploading}
                   onChange={handleQuickUpload}
                 />
-                {uploading ? "Đang tải..." : "+ Upload"}
+                {uploading
+                  ? `Đang tải (${uploadProgress.done}/${uploadProgress.total})...`
+                  : "+ Upload"}
               </label>
 
               <button
@@ -200,12 +229,17 @@ export default function CloudinaryImageField({
             </div>
           </div>
 
-          <div className="p-2.5 max-h-[320px] overflow-y-auto unit-scrollbar" ref={scrollBoxRef}>
-            {error ? (
-              <div className="text-center py-6 text-xs font-semibold text-rose-500 bg-rose-500/10 rounded-xl px-3">
+          <div
+            ref={scrollBoxRef}
+            className="p-2.5 max-h-[320px] overflow-y-auto unit-scrollbar"
+          >
+            {error && (
+              <div className="mb-2.5 text-center py-2 text-xs font-semibold text-rose-500 bg-rose-500/10 rounded-xl px-3">
                 {error}
               </div>
-            ) : loading && items.length === 0 ? (
+            )}
+
+            {loading && items.length === 0 ? (
               <div className="text-center py-10 text-xs font-semibold text-muted">
                 Đang tải ảnh từ {folder}...
               </div>
@@ -238,6 +272,7 @@ export default function CloudinaryImageField({
                             src={resolveThumbUrl(item.secure_url, 320)}
                             alt={item.display_name}
                             loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-contain group-hover:scale-105 transition-transform"
                           />
                         </div>
@@ -250,7 +285,7 @@ export default function CloudinaryImageField({
                 </div>
 
                 {nextCursor && (
-                  <div className="mt-3 text-center" ref={dropdownMoreRef}>
+                  <div ref={dropdownMoreRef} className="mt-3 text-center">
                     <button
                       type="button"
                       disabled={loading}
@@ -270,7 +305,7 @@ export default function CloudinaryImageField({
       {value && (
         <div className="inline-flex rounded-lg border border-border bg-slate-900/10 dark:bg-slate-900 overflow-hidden p-1">
           <img
-            src={resolveImageUrl(value)}
+            src={resolveThumbUrl(value, 320)}
             alt={label || "Preview"}
             className={`${previewHeightClass} max-w-full object-contain rounded`}
           />
