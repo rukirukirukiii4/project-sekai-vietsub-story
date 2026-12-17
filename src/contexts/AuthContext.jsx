@@ -11,6 +11,85 @@ import { useLocalStorage } from "../hooks/useLocalStorage";
 
 const AuthContext = createContext(null);
 
+const CLOUD_SYNC_INTERVAL_MS = 5000;
+const GUEST_SYNC_INTERVAL_MS = 3000;
+const COMPLETION_THRESHOLD = 0.95;
+
+function normalizeProgressRecord(raw) {
+  if (!raw) return null;
+  if (raw === true) {
+    return {
+      watchedSeconds: 0,
+      resumeSeconds: 0,
+      durationSeconds: 0,
+      completed: true,
+      updatedAt: null,
+    };
+  }
+  if (typeof raw !== "object") return null;
+
+  return {
+    watchedSeconds: Math.max(0, Number(raw.watchedSeconds) || 0),
+    resumeSeconds: Math.max(0, Number(raw.resumeSeconds) || 0),
+    durationSeconds: Math.max(0, Number(raw.durationSeconds) || 0),
+    completed: Boolean(raw.completed),
+    updatedAt: raw.updatedAt || null,
+  };
+}
+
+function computeNextProgressRecord(
+  prevRaw,
+  { currentTime = 0, duration = 0, ended = false }
+) {
+  const prev = normalizeProgressRecord(prevRaw) || {
+    watchedSeconds: 0,
+    resumeSeconds: 0,
+    durationSeconds: 0,
+    completed: false,
+    updatedAt: null,
+  };
+
+  const cleanCurrent = Math.max(0, Number(currentTime) || 0);
+  const cleanDuration = Math.max(0, Number(duration) || 0);
+  const effectiveDuration =
+    cleanDuration > 0 ? cleanDuration : prev.durationSeconds;
+
+  let nextWatched = Math.max(prev.watchedSeconds, cleanCurrent);
+  if (effectiveDuration > 0) {
+    nextWatched = Math.min(effectiveDuration, nextWatched);
+  }
+
+  const reachedEnd =
+    Boolean(ended) ||
+    (effectiveDuration > 0 &&
+      nextWatched / effectiveDuration >= COMPLETION_THRESHOLD);
+  const isCompleted = prev.completed || reachedEnd;
+
+  const isAtFinalSeconds =
+    effectiveDuration > 0 && cleanCurrent >= effectiveDuration - 3;
+  const nextResume =
+    ended || isAtFinalSeconds ? 0 : Math.floor(cleanCurrent);
+
+  const changed =
+    Math.abs(nextWatched - prev.watchedSeconds) >= 1 ||
+    Math.abs(nextResume - prev.resumeSeconds) >= 1 ||
+    Math.abs(effectiveDuration - prev.durationSeconds) >= 1 ||
+    isCompleted !== prev.completed;
+
+  return {
+    prev,
+    changed,
+    becameCompleted: isCompleted && !prev.completed,
+    record: {
+      watchedSeconds: isCompleted && effectiveDuration > 0 ? effectiveDuration : nextWatched,
+      resumeSeconds: nextResume,
+      durationSeconds: effectiveDuration,
+      completed: isCompleted,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
 function formatSupabaseUser(user, profile = null) {
   if (!user) return null;
   const googleAvatar =
@@ -47,15 +126,26 @@ export function AuthProvider({ children }) {
     "sekai_guest_progress_v1",
     {}
   );
+  const [guestLiveProgress, setGuestLiveProgress] = useState(guestProgress);
+
   const sessionSyncIdRef = useRef(0);
   const cloudProgressRef = useRef({});
+  const guestLiveRef = useRef(guestProgress);
+  const lastSyncTimestampRef = useRef({});
+
+  useEffect(() => {
+    guestLiveRef.current = guestProgress;
+    setGuestLiveProgress(guestProgress);
+  }, [guestProgress]);
 
   const fetchUserProgress = useCallback(async (userId) => {
     if (!userId) return {};
 
     const { data, error } = await supabase
       .from("reading_progress")
-      .select("event_id, ep_index")
+      .select(
+        "event_id, ep_index, watched_seconds, resume_seconds, duration_seconds, completed, updated_at"
+      )
       .eq("user_id", userId);
 
     if (error) {
@@ -66,7 +156,13 @@ export function AuthProvider({ children }) {
     const mapped = {};
     (data || []).forEach((row) => {
       if (!mapped[row.event_id]) mapped[row.event_id] = {};
-      mapped[row.event_id][row.ep_index] = true;
+      mapped[row.event_id][row.ep_index] = {
+        watchedSeconds: Number(row.watched_seconds) || 0,
+        resumeSeconds: Number(row.resume_seconds) || 0,
+        durationSeconds: Number(row.duration_seconds) || 0,
+        completed: Boolean(row.completed),
+        updatedAt: row.updated_at || null,
+      };
     });
     return mapped;
   }, []);
@@ -214,45 +310,91 @@ export function AuthProvider({ children }) {
     [currentUser]
   );
 
-  const markChapterWatched = useCallback(
-    async (eventId, epIndex) => {
+  // Lưu tiến độ xem theo thời lượng & vị trí giây dừng (hỗ trợ cả Guest & Cloud)
+  const saveChapterProgress = useCallback(
+    async (
+      eventId,
+      epIndex,
+      { currentTime = 0, duration = 0, ended = false, forceSync = false } = {}
+    ) => {
       if (!eventId || epIndex === null || epIndex === undefined) return;
 
+      const syncKey = `${currentUser?.id || "guest"}__${eventId}__${epIndex}`;
+      const now = Date.now();
+      const lastSync = lastSyncTimestampRef.current[syncKey] || 0;
+
       if (!currentUser) {
-        setGuestProgress((prev) => {
-          if (prev[eventId]?.[epIndex]) return prev;
-          return {
-            ...prev,
+        const { changed, becameCompleted, record } = computeNextProgressRecord(
+          guestLiveRef.current[eventId]?.[epIndex],
+          { currentTime, duration, ended }
+        );
+
+        if (changed) {
+          const nextMap = {
+            ...guestLiveRef.current,
             [eventId]: {
-              ...(prev[eventId] || {}),
-              [epIndex]: true,
+              ...(guestLiveRef.current[eventId] || {}),
+              [epIndex]: record,
             },
           };
-        });
+          guestLiveRef.current = nextMap;
+          setGuestLiveProgress(nextMap);
+
+          if (
+            forceSync ||
+            becameCompleted ||
+            now - lastSync >= GUEST_SYNC_INTERVAL_MS
+          ) {
+            lastSyncTimestampRef.current[syncKey] = now;
+            setGuestProgress(nextMap);
+          }
+        } else if (forceSync && now - lastSync >= 1000) {
+          lastSyncTimestampRef.current[syncKey] = now;
+          setGuestProgress(guestLiveRef.current);
+        }
         return;
       }
 
-      if (cloudProgressRef.current[eventId]?.[epIndex]) return;
+      const { changed, becameCompleted, record } = computeNextProgressRecord(
+        cloudProgressRef.current[eventId]?.[epIndex],
+        { currentTime, duration, ended }
+      );
 
-      const nextMap = {
-        ...cloudProgressRef.current,
-        [eventId]: {
-          ...(cloudProgressRef.current[eventId] || {}),
-          [epIndex]: true,
-        },
-      };
-      cloudProgressRef.current = nextMap;
-      setCloudProgress(nextMap);
+      if (changed) {
+        const nextMap = {
+          ...cloudProgressRef.current,
+          [eventId]: {
+            ...(cloudProgressRef.current[eventId] || {}),
+            [epIndex]: record,
+          },
+        };
+        cloudProgressRef.current = nextMap;
+        setCloudProgress(nextMap);
+      }
 
+      const shouldSyncCloud =
+        forceSync ||
+        becameCompleted ||
+        (changed && now - lastSync >= CLOUD_SYNC_INTERVAL_MS);
+
+      if (!shouldSyncCloud) return;
+
+      lastSyncTimestampRef.current[syncKey] = now;
+
+      const latest = cloudProgressRef.current[eventId]?.[epIndex] || record;
       const { error } = await supabase.from("reading_progress").upsert(
         {
           user_id: currentUser.id,
           event_id: eventId,
           ep_index: epIndex,
+          watched_seconds: latest.watchedSeconds,
+          resume_seconds: latest.resumeSeconds,
+          duration_seconds: latest.durationSeconds,
+          completed: latest.completed,
+          updated_at: latest.updatedAt || new Date().toISOString(),
         },
         {
           onConflict: "user_id,event_id,ep_index",
-          ignoreDuplicates: true,
         }
       );
 
@@ -263,25 +405,81 @@ export function AuthProvider({ children }) {
     [currentUser, setGuestProgress]
   );
 
+  const markChapterWatched = useCallback(
+    async (eventId, epIndex) => {
+      await saveChapterProgress(eventId, epIndex, {
+        ended: true,
+        forceSync: true,
+      });
+    },
+    [saveChapterProgress]
+  );
+
   const getEventProgress = useCallback(
     (event) => {
-      const activeMap = currentUser ? cloudProgress : guestProgress;
-      const totalCount = event?.chapters?.length || 0;
-      const watchedChapters = activeMap[event?.id] || {};
-      const watchedCount = (event?.chapters || []).filter(
-        (_, idx) => !!watchedChapters[idx]
-      ).length;
+      const activeMap = currentUser ? cloudProgress : guestLiveProgress;
+      const chapters = event?.chapters || [];
+      const totalCount = chapters.length;
+      const eventRecords = activeMap[event?.id] || {};
+
+      let watchedCount = 0;
+      let completedEquivalent = 0;
+      const watchedChapters = {};
+      const chapterDetails = {};
+
+      chapters.forEach((_, idx) => {
+        const rec = normalizeProgressRecord(eventRecords[idx]);
+        if (!rec) {
+          chapterDetails[idx] = {
+            watchedSeconds: 0,
+            resumeSeconds: 0,
+            durationSeconds: 0,
+            completed: false,
+            percent: 0,
+            updatedAt: null,
+          };
+          return;
+        }
+
+        const ratio = rec.completed
+          ? 1
+          : rec.durationSeconds > 0
+          ? Math.min(1, Math.max(0, rec.watchedSeconds / rec.durationSeconds))
+          : 0;
+
+        if (rec.completed) {
+          watchedCount += 1;
+          watchedChapters[idx] = true;
+        }
+        completedEquivalent += ratio;
+
+        chapterDetails[idx] = {
+          watchedSeconds: rec.watchedSeconds,
+          resumeSeconds: rec.resumeSeconds,
+          durationSeconds: rec.durationSeconds,
+          completed: rec.completed,
+          percent: Math.round(ratio * 100),
+          updatedAt: rec.updatedAt,
+        };
+      });
+
       const percent =
-        totalCount === 0 ? 0 : Math.round((watchedCount / totalCount) * 100);
+        totalCount === 0
+          ? 0
+          : watchedCount === totalCount
+          ? 100
+          : Math.min(99, Math.round((completedEquivalent / totalCount) * 100));
 
       return {
         watchedCount,
+        completedEquivalent,
         totalCount,
         percent,
         watchedChapters,
+        chapterDetails,
       };
     },
-    [currentUser, cloudProgress, guestProgress]
+    [currentUser, cloudProgress, guestLiveProgress]
   );
 
   const role = currentUser?.role || "guest";
@@ -297,6 +495,7 @@ export function AuthProvider({ children }) {
         loginWithGoogleIdToken,
         logout,
         updateProfile,
+        saveChapterProgress,
         markChapterWatched,
         getEventProgress,
       }}

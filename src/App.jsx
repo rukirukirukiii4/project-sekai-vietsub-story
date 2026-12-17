@@ -22,7 +22,7 @@ import { isSupabaseConfigured } from "./lib/supabase";
 
 export default function App() {
   const [theme, setTheme] = useLocalStorage("sekai_story_theme_v1", "light");
-  const [selectedUnit, setSelectedUnit] = useState("all");
+  const [selectedUnits, setSelectedUnits] = useState([]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -67,10 +67,10 @@ export default function App() {
                   <Header
                     isDark={theme === "dark"}
                     onToggleTheme={handleToggleTheme}
-                    onResetUnit={() => setSelectedUnit("all")}
+                    onResetUnit={() => setSelectedUnits([])}
                   />
 
-                  <main className="flex-1 w-full max-w-[1240px] mx-auto px-5 pt-6 pb-16">
+                  <main className="flex-1 w-full max-w-[1240px] mx-auto px-3.5 sm:px-5 pt-4 sm:pt-6 pb-16">
                     <Suspense
                       fallback={
                         <div className="py-16 text-center text-sm font-bold text-muted">
@@ -83,8 +83,8 @@ export default function App() {
                           path="/"
                           element={
                             <HomePage
-                              selectedUnit={selectedUnit}
-                              onUnitChange={setSelectedUnit}
+                              selectedUnits={selectedUnits}
+                              onUnitsChange={setSelectedUnits}
                             />
                           }
                         />

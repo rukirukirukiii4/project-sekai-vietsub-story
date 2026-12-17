@@ -119,11 +119,11 @@ export default function StoryBannerList({
   };
 
   return (
-    <div className="relative order-2 lg:order-1 bg-[var(--surface-alt)] lg:border-r-[1.5px] border-t-[1.5px] lg:border-t-0 border-[var(--border)] flex flex-col">
+    <div className="relative order-2 lg:order-1 bg-surface-alt lg:border-r-[1.5px] border-t-[1.5px] lg:border-t-0 border-border flex flex-col">
       <div className="lg:absolute lg:inset-0 flex flex-col">
         {/* Thanh nhảy nhanh theo năm */}
         {availableYears.length > 1 && (
-          <div className="relative z-30 shrink-0 px-3 py-2 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-sm flex items-center gap-1.5 overflow-x-auto unit-scrollbar">
+          <div className="relative z-30 shrink-0 px-3 py-2 border-b border-border bg-surface/95 backdrop-blur-sm flex items-center gap-1.5 overflow-x-auto unit-scrollbar">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted shrink-0 pr-0.5">
               Năm:
             </span>
@@ -137,7 +137,7 @@ export default function StoryBannerList({
                   className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold transition border cursor-pointer ${
                     isYearActive
                       ? "bg-accent text-white border-accent shadow-xs"
-                      : "bg-[var(--surface-alt)] text-muted border-[var(--border)] hover:border-accent hover:text-[var(--text)]"
+                      : "bg-surface-alt text-muted border-border hover:border-accent hover:text-[var(--text)]"
                   }`}
                 >
                   {yr}
@@ -204,10 +204,10 @@ export default function StoryBannerList({
                         index > 0 ? "pt-2" : ""
                       }`}
                     >
-                      <span className="px-3 py-0.5 rounded-full text-[11px] font-black tracking-wider bg-[var(--surface)] border-[1.5px] border-[var(--border)] text-accent shadow-xs shrink-0">
+                      <span className="px-3 py-0.5 rounded-full text-[11px] font-black tracking-wider bg-surface border-[1.5px] border-border text-accent shadow-xs shrink-0">
                         {currentYear}
                       </span>
-                      <div className="h-[1.5px] flex-1 bg-gradient-to-r from-[var(--border)] via-[var(--border)]/60 to-transparent" />
+                      <div className="h-[1.5px] flex-1 bg-gradient-to-r from-border via-border/60 to-transparent" />
                     </div>
                   )}
 
@@ -226,7 +226,7 @@ export default function StoryBannerList({
                       className={`relative w-full aspect-[5/2] rounded-xl overflow-hidden border-2 transition-all ${
                         isSelected
                           ? "border-accent shadow-[0_6px_20px_var(--accent-muted)]"
-                          : "border-[var(--border)] group-hover:border-accent/60"
+                          : "border-border group-hover:border-accent/60"
                       }`}
                     >
                       <img

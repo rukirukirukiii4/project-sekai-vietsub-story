@@ -46,23 +46,23 @@ export default function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="relative w-9 h-9 rounded-full border-[1.5px] border-border bg-surface-alt hover:border-accent flex items-center justify-center transition"
+        className="relative w-7 h-7 sm:w-9 sm:h-9 rounded-full border-[1.5px] border-border bg-surface-alt hover:border-accent flex items-center justify-center transition"
         title="Thông báo"
         aria-label="Thông báo"
       >
-        <span className="text-base leading-none">🔔</span>
+        <span className="text-sm sm:text-base leading-none">🔔</span>
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff5588] text-white text-[10px] font-black flex items-center justify-center border-2 border-surface">
+          <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] sm:min-w-[18px] sm:h-[18px] px-1 rounded-full bg-[#ff5588] text-white text-[9px] sm:text-[10px] font-black flex items-center justify-center border-2 border-surface">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[320px] sm:w-[360px] max-w-[90vw] rounded-2xl bg-surface border-[1.5px] border-border shadow-2xl overflow-hidden z-50">
+        <div className="absolute right-0 mt-2 w-[300px] sm:w-[360px] max-w-[90vw] rounded-2xl bg-surface border-[1.5px] border-border shadow-2xl overflow-hidden z-50">
           <div className="px-4 py-3 border-b border-border bg-surface-alt flex items-center justify-between">
             <span className="text-xs font-extrabold">
-              🔔 Thông báo {unreadCount > 0 ? `(${unreadCount} mới)` : ""}
+              Thông báo {unreadCount > 0 ? `(${unreadCount} mới)` : ""}
             </span>
             {unreadCount > 0 && (
               <button
@@ -89,11 +89,11 @@ export default function NotificationBell() {
                     !n.is_read ? "bg-accent-soft/60" : ""
                   }`}
                 >
-                  <div className="w-9 h-9 rounded-full bg-accent text-white text-sm font-black flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center shrink-0">
                     {n.type === "new_story"
-                      ? "✨"
+                      ? "NEW"
                       : n.type === "new_chapter"
-                      ? "🎬"
+                      ? "EP"
                       : "★"}
                   </div>
 

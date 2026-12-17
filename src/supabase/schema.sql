@@ -86,13 +86,18 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- 2. BẢNG READING_PROGRESS (Tiến độ đọc theo User & Story)
+-- 2. BẢNG READING_PROGRESS (Tiến độ đọc & thời lượng xem theo User & Story)
 create table if not exists public.reading_progress (
   id bigint generated always as identity primary key,
   user_id uuid references auth.users(id) on delete cascade not null,
   event_id text not null,
   ep_index integer not null,
+  watched_seconds double precision not null default 0,
+  resume_seconds double precision not null default 0,
+  duration_seconds double precision not null default 0,
+  completed boolean not null default false,
   watched_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null,
   unique (user_id, event_id, ep_index)
 );
 
@@ -106,6 +111,12 @@ create policy "Users can view own progress"
 drop policy if exists "Users can insert own progress" on public.reading_progress;
 create policy "Users can insert own progress"
   on public.reading_progress for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update own progress" on public.reading_progress;
+create policy "Users can update own progress"
+  on public.reading_progress for update to authenticated
+  using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
 drop policy if exists "Users can delete own progress" on public.reading_progress;
@@ -280,10 +291,10 @@ begin
 exception when duplicate_object then null;
 end $$;
 
--- Quyền gọi Supabase Data API (RLS ở trên vẫn quyết định từng hàng được truy cập).
+-- Quyền gọi Supabase Data API
 grant select, update on public.profiles to authenticated;
 
-grant select, insert, delete on public.reading_progress to authenticated;
+grant select, insert, update, delete on public.reading_progress to authenticated;
 grant usage, select on sequence public.reading_progress_id_seq to authenticated;
 
 grant select on public.events to anon, authenticated;

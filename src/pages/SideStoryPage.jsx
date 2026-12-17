@@ -4,13 +4,14 @@ import { UNITS } from "../constants/units";
 import { setDynamicAccent, resolveImageUrl } from "../utils/helpers";
 import { useData } from "../contexts/DataContext";
 import { useBgm } from "../contexts/BgmContext";
+import MobileStoryTabs from "../components/common/MobileStoryTabs";
 
 const FB_GROUP_URL = "https://www.facebook.com/groups/746210381092173";
 
 const RARITY_FILTERS = [
   { id: "all", label: "Tất cả" },
   { id: "4", label: "★★★★" },
-  { id: "bd", label: "🎂 BD" },
+  { id: "bd", label: "BD" },
   { id: "3", label: "★★★" },
   { id: "2", label: "★★" },
   { id: "1", label: "★" },
@@ -53,7 +54,6 @@ export default function SideStoryPage() {
     setDynamicAccent(themeColor);
   }, [themeColor]);
 
-  // Trường hợp vào thẳng /side-stories bằng URL hoặc bấm F5 -> thử tự phát voice của Miku
   useEffect(() => {
     if (!hasEntered) return;
     if (initialHandledRef.current) return;
@@ -67,7 +67,6 @@ export default function SideStoryPage() {
     const id = char.id;
     initialHandledRef.current = true;
 
-    // Phát âm thanh nhân vật được chọn 1 lần
     playVoice(char.voiceUrl);
 
     if (id === selectedCharId) return;
@@ -116,7 +115,7 @@ export default function SideStoryPage() {
           onClick={() => navigate("/")}
           className="px-4 py-2 rounded-full text-xs font-bold bg-accent text-white"
         >
-          ← Quay lại trang chủ
+          Quay lại trang chủ
         </button>
       </div>
     );
@@ -154,34 +153,39 @@ export default function SideStoryPage() {
 
   return (
     <section className="flex flex-col gap-3 select-none">
+      {/* Thanh chuyển tab Event Story | Side Story trên điện thoại */}
+      <MobileStoryTabs activeTab="side-stories" />
+
       {/* Thanh điều hướng trên cùng */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={() => navigate("/")}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold border-[1.5px] border-[var(--border)] bg-[var(--surface)] hover:border-accent hover:text-accent transition sekai-shadow"
+          className="hidden lg:inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold border-[1.5px] border-border bg-surface hover:border-accent hover:text-accent transition sekai-shadow"
         >
-          <span className="w-5 h-5 rounded-full bg-[var(--accent-soft)] text-accent inline-flex items-center justify-center text-xs">
+          <span className="w-5 h-5 rounded-full bg-accent-soft text-accent inline-flex items-center justify-center text-xs">
             ←
           </span>
           <span>Quay lại Event Story</span>
         </button>
 
+        {/* Trên mobile: chạy chậm từ phải sang trái; trên desktop: hiển thị bình thường */}
         <a
           href={FB_GROUP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold bg-[#1877f2]/12 text-[#1877f2] dark:text-[#60a5fa] border border-[#1877f2]/30 hover:bg-[#1877f2] hover:text-white transition"
+          className="w-full lg:w-auto flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold bg-[#1877f2]/12 text-[#1877f2] dark:text-[#60a5fa] border border-[#1877f2]/30 hover:bg-[#1877f2] hover:text-white transition overflow-hidden"
         >
-          <span>
-            🔒 Side Story lưu trong nhóm kín Facebook — Bấm tham gia nhóm
+          <span className="sekai-marquee-wrap flex-1 min-w-0">
+            <span className="sekai-marquee-text">
+              Side Story lưu trong nhóm kín Facebook — Bấm tham gia nhóm ↗
+            </span>
           </span>
-          <span>↗</span>
         </a>
       </div>
 
       {/* KHUNG CHÍNH 3 CỘT: [AVATAR TRÒN] | [ẢNH ĐỨNG] | [PROFILE + SIDE STORY] */}
-      <div className="sekai-stage relative overflow-hidden bg-[var(--surface)]">
+      <div className="sekai-stage relative overflow-hidden bg-surface">
         <div
           className="pointer-events-none absolute inset-0 opacity-15 dark:opacity-20"
           style={{
@@ -189,7 +193,6 @@ export default function SideStoryPage() {
           }}
         />
 
-        {/* Chữ nền mờ nằm ngang, trượt từ trái sang */}
         <div
           key={`wm-${activeChar.id}`}
           aria-hidden="true"
@@ -201,7 +204,7 @@ export default function SideStoryPage() {
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[82px_290px_1fr] xl:grid-cols-[86px_320px_1fr] min-h-[calc(100vh-195px)]">
           {/* CỘT 1: DẢI AVATAR TRÒN */}
-          <aside className="bg-[var(--surface-alt)]/90 backdrop-blur-md border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[var(--border)] flex lg:flex-col items-center gap-2.5 p-2.5 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto lg:max-h-[calc(100vh-195px)] sekai-banner-scroll">
+          <aside className="bg-surface-alt/90 backdrop-blur-md border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-border flex lg:flex-col items-center gap-2.5 p-2.5 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto lg:max-h-[calc(100vh-195px)] sekai-banner-scroll">
             {charactersData.map((char) => {
               const isSelected = char.id === activeChar.id;
               const cColor = char.color || "#00ccbb";
@@ -212,7 +215,7 @@ export default function SideStoryPage() {
                   type="button"
                   onClick={(e) => handleSelectCharacter(char, e)}
                   title={char.name}
-                  className={`group relative shrink-0 w-14 h-14 rounded-full p-[3px] transition-all duration-200 ${
+                  className={`group relative shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-full p-[3px] transition-all duration-200 ${
                     isSelected
                       ? "scale-105 shadow-lg"
                       : "opacity-75 hover:opacity-100 hover:scale-105"
@@ -222,7 +225,7 @@ export default function SideStoryPage() {
                     boxShadow: isSelected ? `0 0 0 3px ${cColor}44` : "none",
                   }}
                 >
-                  <div className="w-full h-full rounded-full overflow-hidden bg-[var(--surface)] border-2 border-white dark:border-slate-800 flex items-center justify-center">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-surface border-2 border-white dark:border-slate-800 flex items-center justify-center">
                     {char.avatar ? (
                       <img
                         src={resolveImageUrl(char.avatar)}
@@ -254,7 +257,7 @@ export default function SideStoryPage() {
           </aside>
 
           {/* CỘT 2: ẢNH ĐỨNG NHÂN VẬT + LOGO TRÁI KHÔNG NỀN + TÊN NHẬT */}
-          <div className="relative h-[320px] sm:h-[360px] lg:h-[calc(100vh-195px)] overflow-hidden border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[var(--border)]/60">
+          <div className="relative h-[300px] sm:h-[360px] lg:h-[calc(100vh-195px)] overflow-hidden border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-border">
             <div
               key={`portrait-${activeChar.id}`}
               className={`relative w-full h-full flex items-end justify-center ${portraitAnimClass}`}
@@ -264,14 +267,14 @@ export default function SideStoryPage() {
                   <img
                     src={resolveImageUrl(activeUnit.logo)}
                     alt={activeUnit.name}
-                    className="h-8 sm:h-9 w-auto max-w-[145px] object-contain drop-shadow-sm dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
+                    className="h-7 sm:h-9 w-auto max-w-[140px] object-contain drop-shadow-sm dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.5)]"
                   />
                 </div>
               )}
 
               <div className="absolute left-3 bottom-4 z-20 pointer-events-none">
                 <div
-                  className="sekai-vertical-text px-2.5 py-3 rounded-lg text-white font-black text-base tracking-widest shadow-lg border border-white/25"
+                  className="sekai-vertical-text px-2.5 py-3 rounded-lg text-white font-black text-sm sm:text-base tracking-widest shadow-lg border border-white/25"
                   style={{ backgroundColor: "rgba(30, 34, 58, 0.88)" }}
                 >
                   {activeChar.jpName || activeChar.name}
@@ -293,20 +296,20 @@ export default function SideStoryPage() {
           </div>
 
           {/* CỘT 3: PROFILE + SIDE STORY */}
-          <div className="flex flex-col gap-4 p-4 md:p-5 overflow-y-auto lg:max-h-[calc(100vh-195px)] sekai-banner-scroll">
+          <div className="flex flex-col gap-4 p-3.5 sm:p-4 md:p-5 overflow-y-auto lg:max-h-[calc(100vh-195px)] sekai-banner-scroll">
             <div
               key={`content-${activeChar.id}`}
               className={`flex flex-col gap-4 flex-1 ${contentAnimClass}`}
             >
               {/* PHẦN TRÊN: THẺ PROFILE NHÂN VẬT */}
-              <div className="rounded-2xl bg-[var(--surface)]/90 backdrop-blur-md border-[1.5px] border-[var(--border)] p-4 shadow-sm">
+              <div className="rounded-2xl bg-surface/90 backdrop-blur-md border-[1.5px] border-border p-3.5 sm:p-4 shadow-sm">
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2.5 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className="w-2.5 h-6 rounded-full"
                       style={{ backgroundColor: themeColor }}
                     />
-                    <h1 className="text-lg sm:text-xl font-black">
+                    <h1 className="text-base sm:text-xl font-black">
                       {activeChar.name}
                     </h1>
                     {activeChar.jpName && (
@@ -318,10 +321,10 @@ export default function SideStoryPage() {
                       <button
                         type="button"
                         onClick={() => playVoice(activeChar.voiceUrl)}
-                        className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--accent-soft)] text-accent hover:bg-accent hover:text-white transition"
+                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-accent-soft text-accent hover:bg-accent hover:text-white transition"
                         title={`Nghe giọng đọc tên ${activeChar.name}`}
                       >
-                        🔊
+                        Voice
                       </button>
                     )}
                   </div>
@@ -329,7 +332,7 @@ export default function SideStoryPage() {
                   <button
                     type="button"
                     onClick={() => setProfileExpanded((prev) => !prev)}
-                    className="px-3 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--surface-alt)] hover:border-accent transition shrink-0"
+                    className="px-3 py-1 rounded-full text-[11px] font-bold border border-border bg-surface-alt hover:border-accent transition shrink-0"
                   >
                     {profileExpanded ? "Thu gọn hồ sơ ▲" : "Xem hồ sơ ▼"}
                   </button>
@@ -341,9 +344,9 @@ export default function SideStoryPage() {
                       {profileRows.map((row) => (
                         <div
                           key={row.label}
-                          className="grid grid-cols-[84px_1fr] items-center gap-2.5 px-3 py-2 rounded-lg bg-[var(--surface-alt)] border border-[var(--border)]/70 h-full"
+                          className="grid grid-cols-[84px_1fr] items-center gap-2.5 px-3 py-2 rounded-lg bg-surface-alt border border-border h-full"
                         >
-                          <span className="font-extrabold text-muted border-r border-[var(--border)] pr-2 leading-snug">
+                          <span className="font-extrabold text-muted border-r border-border pr-2 leading-snug">
                             {row.label}
                           </span>
                           <span className="font-semibold break-words leading-snug">
@@ -354,7 +357,7 @@ export default function SideStoryPage() {
                     </div>
 
                     {activeChar.profile?.bio && (
-                      <div className="w-full rounded-xl bg-[var(--surface-alt)] border border-[var(--border)]/70 p-3.5 text-xs sm:text-[13px] leading-relaxed text-[var(--text)]">
+                      <div className="w-full rounded-xl bg-surface-alt border border-border p-3.5 text-xs sm:text-[13px] leading-relaxed text-[var(--text)]">
                         {activeChar.profile.bio}
                       </div>
                     )}
@@ -365,17 +368,13 @@ export default function SideStoryPage() {
                           href={introBeforeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-[var(--text)] border-[1.5px] border-[var(--border)] hover:border-accent hover:bg-accent hover:text-white transition shadow-xs"
-                          title="Đọc giới thiệu bản thân trước Anni 3 trên Facebook (tab mới)"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-surface-alt text-[var(--text)] border-[1.5px] border-border hover:border-accent hover:bg-accent hover:text-white transition shadow-xs"
                         >
                           <span>Giới thiệu bản thân (Trước Anni 3)</span>
                           <span className="text-[11px] opacity-80">↗</span>
                         </a>
                       ) : (
-                        <span
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-muted border-[1.5px] border-dashed border-[var(--border)] opacity-50 cursor-not-allowed"
-                          title="Chưa có link bài viết"
-                        >
+                        <span className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-surface-alt text-muted border-[1.5px] border-dashed border-border opacity-50 cursor-not-allowed">
                           <span>Giới thiệu bản thân (Trước Anni 3)</span>
                         </span>
                       )}
@@ -385,17 +384,13 @@ export default function SideStoryPage() {
                           href={introAfterUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-[var(--text)] border-[1.5px] border-[var(--border)] hover:border-accent hover:bg-accent hover:text-white transition shadow-xs"
-                          title="Đọc giới thiệu bản thân sau Anni 3 trên Facebook (tab mới)"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-surface-alt text-[var(--text)] border-[1.5px] border-border hover:border-accent hover:bg-accent hover:text-white transition shadow-xs"
                         >
                           <span>Giới thiệu bản thân (Sau Anni 3)</span>
                           <span className="text-[11px] opacity-80">↗</span>
                         </a>
                       ) : (
-                        <span
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-[var(--surface-alt)] text-muted border-[1.5px] border-dashed border-[var(--border)] opacity-50 cursor-not-allowed"
-                          title="Chưa có link bài viết"
-                        >
+                        <span className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-extrabold bg-surface-alt text-muted border-[1.5px] border-dashed border-border opacity-50 cursor-not-allowed">
                           <span>Giới thiệu bản thân (Sau Anni 3)</span>
                         </span>
                       )}
@@ -405,8 +400,8 @@ export default function SideStoryPage() {
               </div>
 
               {/* PHẦN DƯỚI: DANH SÁCH SIDE STORY CỦA NHÂN VẬT */}
-              <div className="flex-1 rounded-2xl bg-[var(--surface)]/90 backdrop-blur-md border-[1.5px] border-[var(--border)] p-4 shadow-sm flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+              <div className="flex-1 rounded-2xl bg-surface/90 backdrop-blur-md border-[1.5px] border-border p-3.5 sm:p-4 shadow-sm flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border">
                   <div className="flex items-center gap-2">
                     <span
                       className="px-3 py-1 rounded-full text-xs font-extrabold text-white"
@@ -419,13 +414,13 @@ export default function SideStoryPage() {
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <input
                       type="text"
                       value={searchCard}
                       onChange={(e) => setSearchCard(e.target.value)}
                       placeholder="Tìm tên thẻ..."
-                      className="w-36 sm:w-44 px-3 py-1.5 rounded-full text-xs bg-[var(--surface-alt)] border border-[var(--border)] focus:outline-none focus:border-accent"
+                      className="flex-1 sm:w-44 px-3 py-1.5 rounded-full text-xs bg-surface-alt border border-border focus:outline-none focus:border-accent"
                     />
 
                     <button
@@ -433,7 +428,7 @@ export default function SideStoryPage() {
                       onClick={() =>
                         setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))
                       }
-                      className="px-3 py-1.5 rounded-full text-xs font-bold bg-[var(--surface-alt)] border border-[var(--border)] hover:border-accent transition"
+                      className="px-3 py-1.5 rounded-full text-xs font-bold bg-surface-alt border border-border hover:border-accent transition shrink-0"
                     >
                       {sortOrder === "asc" ? "Mặc định ▼" : "Mới nhất ▲"}
                     </button>
@@ -449,7 +444,7 @@ export default function SideStoryPage() {
                       className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition border ${
                         rarityFilter === rf.id
                           ? "bg-accent text-white border-accent"
-                          : "bg-[var(--surface-alt)] text-muted border-[var(--border)] hover:border-accent"
+                          : "bg-surface-alt text-muted border-border hover:border-accent"
                       }`}
                     >
                       {rf.label}
@@ -458,7 +453,7 @@ export default function SideStoryPage() {
                 </div>
 
                 {filteredStories.length === 0 ? (
-                  <div className="text-center py-10 text-sm text-muted border-[1.5px] border-dashed border-[var(--border)] rounded-xl">
+                  <div className="text-center py-10 text-sm text-muted border-[1.5px] border-dashed border-border rounded-xl">
                     Chưa có Side Story nào khớp với bộ lọc này.
                   </div>
                 ) : (
@@ -473,7 +468,7 @@ export default function SideStoryPage() {
                       return (
                         <div
                           key={card.id}
-                          className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--surface-alt)] border-[1.5px] border-[var(--border)] hover:border-accent/70 transition shadow-xs"
+                          className="flex items-center gap-3 p-2.5 rounded-xl bg-surface-alt border-[1.5px] border-border hover:border-accent/70 transition shadow-xs"
                         >
                           <div className="relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 border-white dark:border-slate-700 shadow-sm bg-slate-200 dark:bg-slate-800">
                             {card.icon ? (
@@ -489,7 +484,7 @@ export default function SideStoryPage() {
                               </div>
                             )}
                             <div className="absolute inset-x-0 bottom-0 bg-black/65 text-[9px] font-black text-amber-300 text-center py-0.5 leading-none">
-                              {isBirthday ? "🎂 BD" : "★".repeat(starCount)}
+                              {isBirthday ? "BD" : "★".repeat(starCount)}
                             </div>
                           </div>
 
@@ -505,7 +500,6 @@ export default function SideStoryPage() {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="sekai-ss-btn"
-                                  title="Mở Phần 1 trong nhóm Facebook (tab mới)"
                                 >
                                   <span>Phần 1</span>
                                   <span className="text-[10px] opacity-75">
@@ -524,7 +518,6 @@ export default function SideStoryPage() {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="sekai-ss-btn"
-                                  title="Mở Phần 2 trong nhóm Facebook (tab mới)"
                                 >
                                   <span>Phần 2</span>
                                   <span className="text-[10px] opacity-75">
